@@ -19,10 +19,23 @@ import { createTargetPool } from './TargetPool'
 import type { Target } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
 import { getSpawnPointSpacing, getTargetPoolEntries } from './TargetTypes'
-import type { Game, GameDebugAccess, GameEvents, GameOptions, GameResults, GameState, GameStatus } from './types'
+import type {
+  Game,
+  GameDebugAccess,
+  GameEvents,
+  GameOptions,
+  GameResults,
+  GameState,
+  GameStatus,
+  SpikeTouchAccess,
+} from './types'
 import { createWorld } from './World'
 
-export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig, { reducedMotion }: GameOptions): Game => {
+export const createGame = (
+  canvas: HTMLCanvasElement,
+  level: LevelConfig,
+  { reducedMotion, difficultyId }: GameOptions,
+): Game => {
   const events = createEventBus<GameEvents>()
   const engine = createEngine(canvas, level.camera)
   const rail = createRail(level.rail.points)
@@ -113,6 +126,7 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig, { redu
     const results: GameResults = {
       ...snapshot,
       levelId: level.id,
+      difficultyId,
       accuracy: getAccuracy(snapshot.hits, snapshot.shots),
       timeLeft,
       finishedAt: Date.now(),
@@ -169,6 +183,15 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig, { redu
     },
   }
 
+  // SPIKE(01): the touch spike's drag pad and fire button drive aim and trigger directly.
+  const spikeTouch: SpikeTouchAccess = {
+    setAim: input.setAimFromCanvasPixels,
+    pullTrigger: () => {
+      if (!isDebugPaused) machineGun.pullTrigger()
+    },
+    releaseTrigger: machineGun.releaseTrigger,
+  }
+
   const dispose = () => {
     loop.dispose()
     input.dispose()
@@ -179,5 +202,5 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig, { redu
     events.clear()
   }
 
-  return { events, getState, start, dispose, debug }
+  return { events, getState, start, dispose, debug, spikeTouch }
 }

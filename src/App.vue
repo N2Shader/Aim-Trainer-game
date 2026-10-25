@@ -3,7 +3,8 @@ import { defineAsyncComponent, ref, shallowRef } from 'vue'
 import { useStorage } from './composables/useStorage'
 import type { GameResults } from './core/types'
 import { getLevelById, Levels } from './levels'
-import type { LevelConfig } from './levels/types'
+import { resolveLevelConfig } from './levels/Difficulty'
+import type { DifficultyId, LevelConfig } from './levels/types'
 import LevelSelect from './ui/LevelSelect.vue'
 import Results from './ui/Results.vue'
 
@@ -12,30 +13,40 @@ const GameView = defineAsyncComponent(() => import('./ui/GameView.vue'))
 
 type Screen = 'levelSelect' | 'game' | 'results'
 
-const { saveData, setSelectedLevel, getBestScoreByLevelId, recordResults } = useStorage()
+/** A Round to play: the Level resolved for its Difficulty. */
+interface ActiveRound {
+  levelId: string
+  difficultyId: DifficultyId
+  level: LevelConfig
+}
+
+const { saveData, setSelectedLevel, setSelectedDifficulty, getBestScoreByLevelAndDifficulty, recordResults } =
+  useStorage()
 
 const screen = ref<Screen>('levelSelect')
-const activeLevel = shallowRef<LevelConfig | null>(null)
+const activeRound = shallowRef<ActiveRound | null>(null)
 const lastRound = shallowRef<{ results: GameResults; isNewBest: boolean } | null>(null)
 /** Bumped on every start so restarts always remount a fresh game. */
 const roundId = ref(0)
 
-const startLevel = (levelId: string) => {
+const startRound = (levelId: string, difficultyId: DifficultyId) => {
   const level = getLevelById(levelId)
   if (!level) return
   setSelectedLevel(levelId)
-  activeLevel.value = level
+  activeRound.value = { levelId, difficultyId, level: resolveLevelConfig(level, difficultyId) }
   roundId.value += 1
   screen.value = 'game'
 }
+
+const startRoundOnSelectedDifficulty = (levelId: string) => startRound(levelId, saveData.value.selectedDifficultyId)
 
 const handleRoundFinished = (results: GameResults) => {
   lastRound.value = { results, isNewBest: recordResults(results) }
   screen.value = 'results'
 }
 
-const restartLevel = () => {
-  if (activeLevel.value) startLevel(activeLevel.value.id)
+const restartRound = () => {
+  if (activeRound.value) startRound(activeRound.value.levelId, activeRound.value.difficultyId)
 }
 </script>
 
@@ -45,21 +56,24 @@ const restartLevel = () => {
     :levels="Levels"
     :best-scores="saveData.bestScores"
     :selected-level-id="saveData.selectedLevelId"
+    :selected-difficulty-id="saveData.selectedDifficultyId"
     :last-results="saveData.lastResults"
-    @select="startLevel"
+    @select="startRoundOnSelectedDifficulty"
+    @select-difficulty="setSelectedDifficulty"
   />
   <GameView
-    v-else-if="screen === 'game' && activeLevel"
+    v-else-if="screen === 'game' && activeRound"
     :key="roundId"
-    :level="activeLevel"
+    :level="activeRound.level"
+    :difficulty-id="activeRound.difficultyId"
     @finished="handleRoundFinished"
   />
   <Results
     v-else-if="screen === 'results' && lastRound"
     :results="lastRound.results"
-    :best-score="getBestScoreByLevelId(lastRound.results.levelId)"
+    :best-score="getBestScoreByLevelAndDifficulty(lastRound.results.levelId, lastRound.results.difficultyId)"
     :is-new-best="lastRound.isNewBest"
-    @restart="restartLevel"
+    @restart="restartRound"
     @back="screen = 'levelSelect'"
   />
 </template>

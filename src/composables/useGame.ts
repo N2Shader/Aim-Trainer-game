@@ -1,8 +1,8 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import { createGame } from '../core/Game'
-import type { AimPosition, Game, GameResults, GameState } from '../core/types'
-import type { LevelConfig } from '../levels/types'
+import type { AimPosition, Game, GameResults, GameState, SpikeTouchAccess } from '../core/types'
+import type { DifficultyId, LevelConfig } from '../levels/types'
 import { Poki } from '../platform/poki'
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -15,10 +15,13 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 export const useGame = (
   canvasRef: Readonly<Ref<HTMLCanvasElement | null>>,
   level: LevelConfig,
+  difficultyId: DifficultyId,
   onFinished: (results: GameResults) => void,
 ) => {
   const gameState = shallowRef<GameState | null>(null)
   const aimPosition = shallowRef<AimPosition | null>(null)
+  /** SPIKE(01): handed to the touch aiming spike overlay. */
+  const spikeTouch = shallowRef<SpikeTouchAccess | null>(null)
   let game: Game | null = null
   let disposeDebugTools: (() => void) | null = null
 
@@ -36,7 +39,7 @@ export const useGame = (
   onMounted(() => {
     const canvas = canvasRef.value
     if (!canvas) return
-    game = createGame(canvas, level, { reducedMotion: prefersReducedMotion() })
+    game = createGame(canvas, level, { reducedMotion: prefersReducedMotion(), difficultyId })
     game.events.on('state', (state) => {
       gameState.value = state
     })
@@ -47,6 +50,7 @@ export const useGame = (
       Poki.gameplayStop()
       onFinished(results)
     })
+    spikeTouch.value = game.spikeTouch
     Poki.gameplayStart()
     game.start()
     mountDebugToolsIfRequested(game)
@@ -56,9 +60,10 @@ export const useGame = (
     disposeDebugTools?.()
     disposeDebugTools = null
     if (game?.getState().status === 'running') Poki.gameplayStop()
+    spikeTouch.value = null
     game?.dispose()
     game = null
   })
 
-  return { gameState, aimPosition }
+  return { gameState, aimPosition, spikeTouch }
 }

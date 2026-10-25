@@ -137,14 +137,31 @@ export interface LevelConfig {
   travel: TravelConfig
   /** In rail order. After the last one the camera travels to the end of the rail and the Round ends. */
   sections: SectionConfig[]
+  /** Overrides per Difficulty, applied on top of the settings above. Easy is usually `{}`. */
+  difficulties: Record<DifficultyId, DifficultyOverrides>
 }
 
-// EXTENSION POINT (difficulty settings) — interface only, not implemented.
-// A difficulty is a partial override applied on top of a LevelConfig, so
-// adding difficulties stays config-only:
-//   resolveLevelConfig(level, difficulty) => ({ ...level, ...difficulty.overrides })
-export interface DifficultySettings {
-  id: string
-  name: string
-  overrides: Partial<Pick<LevelConfig, 'timeLimit' | 'staggerInterval' | 'travel' | 'targetTypes'>>
+export type DifficultyId = 'easy' | 'medium' | 'hard'
+
+/**
+ * Tuning a Difficulty may change on a Target type, only fields its behavior has.
+ * Resistance is tuned with `baseResistance` only, so an Armored Target keeps 3× a Standard one.
+ */
+export interface TargetTypeTuning {
+  points?: number
+  timePenalty?: number
+  speed?: MovingTargetTypeConfig['speed']
+}
+
+/**
+ * A Difficulty changes a Level's settings, never its layout (rail, Sections, walls),
+ * so adding or tuning one stays config only.
+ */
+export interface DifficultyOverrides {
+  timeLimit?: number
+  weapon?: Partial<WeaponConfig>
+  baseResistance?: number
+  staggerInterval?: number
+  /** By Target type id; merged field by field into that type. */
+  targetTypes?: Record<string, TargetTypeTuning>
 }

@@ -252,3 +252,23 @@
 
 > Remove vue/multi-word-component-name rule and fix
 > [gameplay edge] Section.ts:89: a No-shoot Target keeps its Spawn point until it's shot. this should not be the case the no-shoot target on stagger should not block the continuity. for this case is best if is "ignore" by the stagger in the sense of it should follow the flow but if appear, then the staggers after the same amount of stagger time show the next targer basically ignoring the blocking part
+
+## Ticket 01: touch aiming spike — 2026-10-25 23:30
+
+### Prompt 1
+
+> /build-ticket 1
+
+### Prompt 2
+
+> well is working but it doesn't feel quite right, I think for now we can update the ticket, leave some comments and leave it for another session
+
+## Ticket 03: Difficulties and Best per Level × Difficulty — 2026-10-25 23:55
+
+### Prompt 1
+
+> /build-ticket 3
+
+### Prompt 2
+
+> /verify

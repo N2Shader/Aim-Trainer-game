@@ -15,7 +15,8 @@
     "targetTypes",
     "rail",
     "travel",
-    "sections"
+    "sections",
+    "difficulties"
   ],
   "properties": {
     "$schema": {
@@ -137,6 +138,27 @@
         "$ref": "#/definitions/section"
       },
       "description": "In rail order. After the last one the camera travels to the end of the rail and the Round ends."
+    },
+    "difficulties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "description": "Overrides per Difficulty, applied on top of the Level's settings. A Difficulty changes settings, never the layout (rail, Sections, walls). Easy is usually {}.",
+      "properties": {
+        "easy": {
+          "$ref": "#/definitions/difficulty"
+        },
+        "medium": {
+          "$ref": "#/definitions/difficulty"
+        },
+        "hard": {
+          "$ref": "#/definitions/difficulty"
+        }
+      }
     }
   },
   "definitions": {
@@ -411,6 +433,53 @@
           "exclusiveMinimum": 0
         }
       }
+    },
+    "difficulty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeLimit": {
+          "$ref": "#/properties/timeLimit"
+        },
+        "weapon": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fireRate": {
+              "$ref": "#/properties/weapon/properties/fireRate"
+            }
+          }
+        },
+        "baseResistance": {
+          "$ref": "#/properties/baseResistance"
+        },
+        "staggerInterval": {
+          "$ref": "#/properties/staggerInterval"
+        },
+        "targetTypes": {
+          "type": "object",
+          "description": "By Target type id: only the fields to change, each one the type's behavior has.",
+          "additionalProperties": {
+            "$ref": "#/definitions/targetTypeTuning"
+          }
+        }
+      }
+    },
+    "targetTypeTuning": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "$ref": "#/definitions/points"
+        },
+        "timePenalty": {
+          "$ref": "#/definitions/noShootTargetType/properties/timePenalty"
+        },
+        "speed": {
+          "$ref": "#/definitions/movingTargetType/properties/speed"
+        }
+      },
+      "description": "Resistance is tuned with baseResistance only, so an Armored Target keeps 3× a Standard one."
     }
   }
 }

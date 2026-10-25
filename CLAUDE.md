@@ -51,7 +51,7 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 ```
 src/
   core/            framework-agnostic game (no Vue imports)
-    Game.ts          entry point: createGame(canvas, level, { reducedMotion }) -> Game { events, getState, start, dispose, debug }
+    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, start, dispose, debug }
     Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     Rail.ts          Camera rail path: centripetal Catmull-Rom through the rail points, progress 0..1 by distance
@@ -86,16 +86,17 @@ src/
     level.schema.json JSON Schema for a Level: the source of truth for how its world behaves (ADR 0006)
     level1.json      Level 1: rail, travel, Target types, Sections
     level1.ts        typed wrapper around level1.json
-    types.ts         LevelConfig (mirrors the schema) + DifficultySettings (extension point)
+    types.ts         LevelConfig (mirrors the schema), DifficultyOverrides
+    Difficulty.ts    Difficulties (Easy, Medium, Hard) + resolveLevelConfig: a Level's settings with a Difficulty's overrides
     index.ts         level registry: Levels, getLevelById
   storage/
     LocalStore.ts    generic typed localStorage wrapper (try/catch on read and write)
-    SaveData.ts      schema + validation, key `trainingday:v1`
+    SaveData.ts      schema + validation + migration (old per-Level Best -> Easy Best), key `trainingday:v1`
   platform/
     poki.ts          Poki SDK wrapper — STUB ONLY, all no-ops
   composables/
     useGame.ts       bridges core events -> Vue refs, creates/disposes the game with the component
-    useStorage.ts    shared reactive save data (selected level, best scores, last results)
+    useStorage.ts    shared reactive save data (selected level and Difficulty, Best per Level × Difficulty, last results)
   ui/
     LevelSelect.vue, GameView.vue (lazy), Hud.vue, Results.vue, format.ts
   App.vue          screen flow: levelSelect -> game -> results -> (restart | levelSelect)
@@ -104,7 +105,7 @@ src/
 
 ### Key rules
 
-- **Data-driven levels.** Each Level is a JSON file (`levels/<level>.json`) validated in the editor by `levels/level.schema.json` (ADR 0006): time limit, weapon, Target types (behavior, shape, colour, size, points, Resistance), Camera rail points, travel speed and easing, and the Sections (stop on the rail, `stagger` or `all`, Target count per type, walls). Change the schema and `levels/types.ts` together. There is no target Lifetime (ADR 0005). Adding a level, a difficulty, or a Target type built on an existing behavior must be **config only**.
+- **Data-driven levels.** Each Level is a JSON file (`levels/<level>.json`) validated in the editor by `levels/level.schema.json` (ADR 0006): time limit, weapon, Target types (behavior, shape, colour, size, points, Resistance), Camera rail points, travel speed and easing, the Sections (stop on the rail, `stagger` or `all`, Target count per type, walls), and the `difficulties` (Easy, Medium, Hard): partial overrides of the settings, never the layout, applied by `resolveLevelConfig` before the Round starts. Change the schema and `levels/types.ts` together. There is no target Lifetime (ADR 0005). Adding a level, a difficulty, or a Target type built on an existing behavior must be **config only**.
 - **Core never imports Vue.** UI never touches three.js objects. Communication goes through `game.events` (`state`, `aim`, `hit`, `miss`, `sectionCleared`, `end`).
 - **No per-spawn allocations.** Targets come from a pool. Scratch vectors are reused.
 - **Dispose everything.** `Game.dispose()` stops the loop, removes DOM listeners, and disposes geometries, materials, the grid and the renderer (plus `forceContextLoss()`). Each restart remounts `GameView` and creates a fresh game.
@@ -112,7 +113,6 @@ src/
 
 ### Extension points (declared, not implemented)
 
-- **Difficulty settings:** `DifficultySettings` in `levels/types.ts`. A difficulty is a partial override of a `LevelConfig`.
 - **Section camera look:** each Section's `lookAt` is reserved and must be `null` (look forward along the rail).
 
 ### Debug mode
@@ -127,13 +127,13 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 
 ### This prototype (done)
 
-- Level select with a single "Level 1". No difficulty selection.
+- Level select with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03).
 - Camera rail from the user's SVG sketch (an inverted U, ~94 m). Level 1 has 3 Sections along it. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
 - Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 21 and 22, ADR 0005 and 0006).
 - A crosshair follows the pointer. Holding fire (mouse, finger or pen) shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.
 - 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → restart or back to level select. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
-- localStorage: selected level, best score per level, last results.
+- localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results.
 
 ### v1 (planned)
 

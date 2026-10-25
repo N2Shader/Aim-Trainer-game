@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createRail } from '../core/Rail'
 import { getSpawnPointsForWalls, WallDepth } from '../core/SpawnPoints'
 import { getSpawnPointSpacing } from '../core/TargetTypes'
+import { Difficulties } from './Difficulty'
 import { Levels } from './index'
 import type { LevelConfig, SectionConfig, WallConfig } from './types'
 
@@ -45,6 +46,16 @@ describe.each(Levels)('$name', (level) => {
       const spawnPointCount = getSpawnPointsForWalls(section.walls, spacing).length
       const neededCount = section.appear === 'all' ? countTargets(section) : Math.min(1, countTargets(section))
       expect(spawnPointCount).toBeGreaterThanOrEqual(neededCount)
+    })
+  })
+
+  it.each(Difficulties)('declares $name, tuning only fields its Target types have', ({ id }) => {
+    const overrides = level.difficulties[id]
+    expect(overrides).toBeDefined()
+    Object.entries(overrides.targetTypes ?? {}).forEach(([typeId, tuning]) => {
+      const type = level.targetTypes[typeId]
+      expect(type, `unknown Target type "${typeId}"`).toBeDefined()
+      Object.keys(tuning).forEach((field) => expect(type, `"${typeId}" has no "${field}"`).toHaveProperty(field))
     })
   })
 })

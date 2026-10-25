@@ -1,5 +1,6 @@
 import { readonly, ref } from 'vue'
 import type { GameResults } from '../core/types'
+import type { DifficultyId } from '../levels/types'
 import { SaveDataStore } from '../storage/SaveData'
 
 // Module-level state: one shared copy of the save data for the whole app.
@@ -14,12 +15,19 @@ const setSelectedLevel = (levelId: string) => {
   persistSaveData()
 }
 
-const getBestScoreByLevelId = (levelId: string): number => saveData.value.bestScores[levelId] ?? 0
+const setSelectedDifficulty = (difficultyId: DifficultyId) => {
+  saveData.value.selectedDifficultyId = difficultyId
+  persistSaveData()
+}
+
+const getBestScoreByLevelAndDifficulty = (levelId: string, difficultyId: DifficultyId): number =>
+  saveData.value.bestScores[levelId]?.[difficultyId] ?? 0
 
 /** Stores the round as last results and updates the best score. Returns true on a new best. */
 const recordResults = (results: GameResults): boolean => {
-  const isNewBest = results.score > getBestScoreByLevelId(results.levelId)
-  if (isNewBest) saveData.value.bestScores[results.levelId] = results.score
+  const { levelId, difficultyId, score } = results
+  const isNewBest = score > getBestScoreByLevelAndDifficulty(levelId, difficultyId)
+  if (isNewBest) saveData.value.bestScores[levelId] = { ...saveData.value.bestScores[levelId], [difficultyId]: score }
   saveData.value.lastResults = results
   persistSaveData()
   return isNewBest
@@ -28,6 +36,7 @@ const recordResults = (results: GameResults): boolean => {
 export const useStorage = () => ({
   saveData: readonly(saveData),
   setSelectedLevel,
-  getBestScoreByLevelId,
+  setSelectedDifficulty,
+  getBestScoreByLevelAndDifficulty,
   recordResults,
 })

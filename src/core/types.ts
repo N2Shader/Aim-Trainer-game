@@ -1,5 +1,5 @@
 import type { Camera, PerspectiveCamera, Scene } from 'three'
-import type { LevelConfig } from '../levels/types'
+import type { DifficultyId, LevelConfig } from '../levels/types'
 import type { EventBus } from './Events'
 import type { Rail } from './Rail'
 
@@ -19,6 +19,7 @@ export interface GameState extends ScoreSnapshot {
 
 export interface GameResults extends ScoreSnapshot {
   levelId: string
+  difficultyId: DifficultyId
   /** hits / shots in the 0..1 range (0 when no shots were fired). */
   accuracy: number
   /** Seconds left on the Timer when the Round ended: 0 when it ran out, more when every Section was Cleared. */
@@ -47,6 +48,8 @@ export type GameEvents = {
 export interface GameOptions {
   /** Reduced motion setting; until the Options menu (ticket 12) it is the OS `prefers-reduced-motion`. */
   reducedMotion: boolean
+  /** The Difficulty `level` was resolved for; the Round only reports it in its Results. */
+  difficultyId: DifficultyId
 }
 
 /**
@@ -71,6 +74,17 @@ export interface GameDebugAccess {
   setPaused: (isPaused: boolean) => void
 }
 
+/**
+ * SPIKE(01): touch aiming spike controls, used only by `src/spike/` on the dev
+ * server with #spike-touch. Delete with the spike once its ADR is written.
+ */
+export interface SpikeTouchAccess {
+  /** Moves the crosshair; CSS pixels relative to the canvas. */
+  setAim: (x: number, y: number) => void
+  pullTrigger: () => void
+  releaseTrigger: () => void
+}
+
 /** Public, framework-agnostic handle returned by `createGame`. */
 export interface Game {
   events: EventBus<GameEvents>
@@ -78,4 +92,6 @@ export interface Game {
   start: () => void
   dispose: () => void
   debug: GameDebugAccess
+  /** SPIKE(01) */
+  spikeTouch: SpikeTouchAccess
 }

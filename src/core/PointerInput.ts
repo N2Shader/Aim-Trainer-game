@@ -22,6 +22,8 @@ export interface AimNdc {
 export interface PointerInput {
   /** Latest aim in NDC; one reused object, updated in place. */
   aimNdc: Readonly<AimNdc>
+  /** SPIKE(01): aims at CSS pixels relative to the canvas, for the touch spike's drag pad. */
+  setAimFromCanvasPixels: (x: number, y: number) => void
   dispose: () => void
 }
 
@@ -32,13 +34,17 @@ export const createPointerInput = (
   const aimNdc: AimNdc = { x: 0, y: 0 }
   let firingPointerId: number | null = null
 
-  const updateAim = (event: PointerEvent) => {
-    const rect = canvas.getBoundingClientRect()
-    const x = event.clientX - rect.left
-    const y = event.clientY - rect.top
+  const setAimInRect = (x: number, y: number, rect: DOMRect) => {
     aimNdc.x = (x / rect.width) * 2 - 1
     aimNdc.y = -(y / rect.height) * 2 + 1
     onAim(x, y)
+  }
+
+  const setAimFromCanvasPixels = (x: number, y: number) => setAimInRect(x, y, canvas.getBoundingClientRect())
+
+  const updateAim = (event: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect()
+    setAimInRect(event.clientX - rect.left, event.clientY - rect.top, rect)
   }
 
   const releaseTrigger = () => {
@@ -93,5 +99,5 @@ export const createPointerInput = (
     window.removeEventListener('blur', releaseTrigger)
   }
 
-  return { aimNdc, dispose }
+  return { aimNdc, setAimFromCanvasPixels, dispose }
 }
