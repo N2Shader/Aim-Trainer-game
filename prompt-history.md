@@ -72,3 +72,97 @@
 ### Prompt 1
 
 > /init-repo (no idea argument; existing Training Day prototype in folder)
+
+### Prompt 2
+
+> Let's go slow:
+>
+> Let's fix your Q3 and Q14 (I agree let's go straigh to the level 1, then we can make the repeat the level with more or equal difficulty) Q4/5 will be solve later no worries
+>
+> Where do I find the rest of the questions?
+
+### Prompt 3
+
+> Explain to me what is the docs folder? is the ticket system from the skill?
+
+### Prompt 4
+
+> ok very very short, what is the best way to respond your questions?
+
+### Prompt 5
+
+> but Q1 is not a boolean question and no prompt has appear on this chat
+
+### Prompt 6 (answers via question prompts)
+
+> Q1: Full game, Level 1 first. Q2: all four non-goal groups out. Q6: Armored, Bonus, Moving, No-shoot. Movement: Moving is its own type.
+> No-shoot hit: "Penalty comes with a time penalty, something that is missing is that we need a temporizator, that goes from 1min to 0 if we git a no-shoot we reduce the timing by 5s or 10s"
+> Penalty size: Per Difficulty. No-shoot accuracy: counts as a Miss.
+> Levels: 3 zones, own mechanic each.
+> Mechanics: Base / Speed / Low light.
+> Ammo: per Difficulty: Easy unlimited, Medium magazine + auto-reload, Hard magazine + manual reload.
+> Manual reload: HUD reload button.
+> Empty magazine: dry fire, not a Shot.
+> Accessibility: Reduced motion + aim assist only.
+> Low light: same on every Difficulty.
+> Aim assist: no effect on Best score.
+> Best score: per Level × Difficulty.
+> Audio: SFX + 1 music loop.
+> Art: glTF models for everything.
+> Models: made by the user's team.
+> Loading: per Level, compressed.
+> UI: clean sci-fi HUD.
+> References: will share later.
+> Prototypes: Low light on mobile, Touch aiming.
+> First Round: Level 1 on Easy.
+> Results: Retry / Harder / Levels.
+> Streak: no, flat points.
+> Armored: points only when cleared.
+> No-shoot: time only.
+> Pause: no manual pause.
+> Next: keep Q4/Q5 parked, go to Phase 2.
+> Audio: plain Web Audio. Asset tool: leave open, exploration field.
+> Poki types: own small types, no dep.
+> Phase 3: skip prototypes for now.
+> Tooling: ESLint, Vitest, typecheck.
+> Pre-commit: skip. (Phases 5–7 completed: CLAUDE.md updated, spec + 19 tickets written to .scratch/v1/.)
+
+## Internal game rules: mechanics first, machine gun, wall Targets, Armored ×3 — 2026-10-25 05:07
+
+### Prompt 1
+
+> Before start coding let's update our docs one more time with some internal rules:
+>
+> 1) Game Mechanics are everything. everything else comes second, music, leaderboard, etc etc
+> 2) Constrain: we will only use one weapon, is going to be a futuristic machine gun
+> 3) The targets appears from the walls of the world, and they don't disappear randomly, they stay there until you shoot them. the idea is to try to shoot all the target on the timeframe
+> 4) is possible than we increase the "life" or "resistance" of the targets we got targets and armoured target (on this case we multiply x3)
+
+### Prompt 2
+
+> The poki adds, appear after we finish each lvl, do we have some information about what to show? their time? or etc?
+
+### Prompt 3
+
+> THis is wrong
+> Targets Cleared out of the total (e.g. 18 / 20)
+>
+> All the targets needs to be cleaned before we move to the next section that's the point of the game
+
+### Prompt 4
+
+> to explain in more simple terms, this is a rail shooter. basically means that the user cannot move it's character position (only the camera where is looking) in order to trigger the "move to next section" all the targets eeds to be cleaned.
+>
+> This is not a roller coaster shooter
+
+### Prompt 5
+
+> ok how do we start coding? (do not do it just tell me how to proceed)
+
+## Ticket 20: Machine gun automatic fire — 2026-10-25 12:00
+
+### Prompt 1
+
+> /build-ticket 20
+
+> Seams: MachineGun + Scoring (Recommended).

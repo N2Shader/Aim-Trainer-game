@@ -6,6 +6,8 @@ import type { LevelConfig } from '../levels/types'
 import { createEngine } from './Engine'
 import { createEventBus } from './Events'
 import { createGameLoop } from './GameLoop'
+import { createMachineGun } from './MachineGun'
+import { createMuzzleFlash } from './MuzzleFlash'
 import { createPointerInput } from './PointerInput'
 import { createScoring, getAccuracy } from './Scoring'
 import { createShooter } from './Shooter'
@@ -23,6 +25,8 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
   const spawner = createTargetSpawner(pool, level, engine.camera)
   const shooter = createShooter(engine.camera)
   const scoring = createScoring()
+  const machineGun = createMachineGun(level.weapon)
+  const muzzleFlash = createMuzzleFlash(engine.camera)
 
   let status: GameStatus = 'idle'
   let timeLeft = level.timeLimit
@@ -32,9 +36,16 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
 
   const emitState = () => events.emit('state', getState())
 
-  const fireAt = (ndcX: number, ndcY: number) => {
-    if (status !== 'running') return
-    const hitObject = shooter.castRay(ndcX, ndcY, pool.getActiveMeshes())
+  const input = createPointerInput(canvas, {
+    onAim: (x, y) => events.emit('aim', { x, y }),
+    onTriggerPull: machineGun.pullTrigger,
+    onTriggerRelease: machineGun.releaseTrigger,
+  })
+
+  /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
+  const fireShot = () => {
+    muzzleFlash.showForShot()
+    const hitObject = shooter.castRay(input.aimNdc.x, input.aimNdc.y, pool.getActiveMeshes())
     const target = hitObject ? pool.findTargetByMesh(hitObject) : undefined
     if (target) {
       spawner.markHit(target)
@@ -46,11 +57,6 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
     }
     emitState()
   }
-
-  const input = createPointerInput(canvas, {
-    onAim: (x, y) => events.emit('aim', { x, y }),
-    onFire: fireAt,
-  })
 
   const finishRound = () => {
     status = 'ended'
@@ -70,6 +76,8 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
     if (status !== 'running') return
     // EXTENSION POINT (camera rail): rail.update(engine.camera, elapsed) goes here.
     timeLeft = Math.max(0, timeLeft - stepSeconds)
+    if (machineGun.update(stepSeconds)) fireShot()
+    muzzleFlash.update(stepSeconds)
     spawner.update(stepSeconds)
     if (timeLeft === 0) {
       finishRound()
@@ -95,6 +103,7 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
   const dispose = () => {
     loop.dispose()
     input.dispose()
+    muzzleFlash.dispose()
     pool.dispose()
     engine.dispose()
     events.clear()

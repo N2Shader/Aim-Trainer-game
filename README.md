@@ -14,6 +14,9 @@ pnpm install   # install dependencies
 pnpm dev       # start the dev server
 pnpm build     # type-check + production build to dist/
 pnpm preview   # serve the production build locally
+pnpm typecheck # vue-tsc type-check
+pnpm lint      # ESLint
+pnpm test      # Vitest, single run
 ```
 
 See `CLAUDE.md` for the architecture, scope and project rules.

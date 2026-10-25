@@ -2,3 +2,13 @@
 
 ## 2026-10-18
 - `pnpm add -D typescript` resolved to TypeScript 7.0 (native Go port), which ships no JS compiler API, so `vue-tsc` cannot run on it. Fix: pin `typescript@~6.0.3`. Lesson: always pin TypeScript to a version supported by `vue-tsc` and check the installed major after `pnpm add`.
+
+## 2026-10-22
+- During `/init-repo` grilling I dumped 13 questions in one round, although `/init-repo` says "one question at a time". The user had to ask where the questions were. Lesson: in `/init-repo`, the command's one-question rule wins over the grilling skill's batch rounds. Ask one question per message.
+- My orientation recommendation (landscape-first) was given before the Poki research came back, and Poki strongly advises portrait. Lesson: don't recommend on a question that depends on pending research; wait for it or flag the dependency.
+- I asked grilling questions as plain text, so the user got no answer prompt and couldn't answer multi-choice questions with yes/no. Lesson: ask grilling questions with the AskUserQuestion tool, one per call, recommended option first.
+- I wrote 19 ticket files with one big bash script of heredocs inside a shell function. It failed on quoting and wrote nothing. Lesson: create many markdown files with the Write tool (parallel calls), not long heredoc scripts.
+
+## 2026-10-25
+- I proposed "Targets Cleared out of the total (18 / 20)" for Results, and ADR 0005 asked "what happens to un-Cleared Targets the rail moves past". Both assumed the camera could move on with Targets still up. The point of the game is the opposite: every Target in a Section must be Cleared before the camera moves on. Lesson: when a rule says "shoot them all", check whether it's a gate before proposing partial-completion stats or open questions that contradict it.
+- Ticket 20: I assumed `pointerup` always ends a press. With another mouse button held, releasing the primary only sends a `pointermove` (`buttons` changes), so the Machine gun kept firing. Code review caught it. Lesson: for hold-to-act input, also release when `event.buttons` loses the primary bit.

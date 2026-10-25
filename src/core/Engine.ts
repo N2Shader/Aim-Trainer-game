@@ -38,6 +38,8 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
   const { position, lookAt } = cameraConfig
   camera.position.set(position.x, position.y, position.z)
   camera.lookAt(lookAt.x, lookAt.y, lookAt.z)
+  // In the scene so camera-attached objects (the muzzle flash) render.
+  scene.add(camera)
 
   // Ground: one unlit plane + grid. MeshBasicMaterial needs no lights.
   const groundGeometry = new PlaneGeometry(GroundSize, GroundSize)
@@ -72,7 +74,7 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
 
   const dispose = () => {
     window.removeEventListener('resize', resizeToCanvas)
-    scene.remove(ground, grid)
+    scene.remove(ground, grid, camera)
     groundGeometry.dispose()
     groundMaterial.dispose()
     grid.dispose()

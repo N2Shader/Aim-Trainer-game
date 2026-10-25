@@ -26,6 +26,12 @@ export interface CameraConfig {
   fov: number
 }
 
+/** Tuning for the Machine gun, the game's only weapon (ADR 0004). */
+export interface WeaponConfig {
+  /** Shots per second while the trigger is held. At most 60: one Shot per fixed step. */
+  fireRate: number
+}
+
 export interface LevelConfig {
   id: string
   name: string
@@ -39,6 +45,7 @@ export interface LevelConfig {
   /** Seconds a target stays up before despawning. */
   targetLifetime: number
   pointsPerHit: number
+  weapon: WeaponConfig
   spawnArea: SpawnAreaConfig
   camera: CameraConfig
   // EXTENSION POINT (camera rail): a future `rail?: CameraRailConfig` (spline

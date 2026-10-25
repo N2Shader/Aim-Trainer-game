@@ -9,6 +9,9 @@ export const Level1: LevelConfig = {
   targetSize: 1,
   targetLifetime: 2.5,
   pointsPerHit: 100,
+  weapon: {
+    fireRate: 10,
+  },
   spawnArea: {
     x: { min: -5, max: 5 },
     y: { min: 0.75, max: 4 },
