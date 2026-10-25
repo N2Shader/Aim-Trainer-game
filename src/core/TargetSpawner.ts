@@ -1,86 +1,92 @@
-import { Vector3 } from 'three'
+// Shows the Section's Targets: places a pooled mesh at its Spawn point, plays
+// the emerge motion, and flashes on Hits and the Clear. The rules (Resistance,
+// Clearing, emergence order) live in Section.ts.
+
 import type { Camera } from 'three'
-import type { LevelConfig, RangeConfig } from '../levels/types'
+import type { SpawnPointConfig } from '../levels/types'
+import { TargetColor } from './TargetPool'
 import type { Target, TargetPool } from './TargetPool'
 
-const HitFlashColor = 0xffffff
-const HitFlashDuration = 0.08
-const MaxSpawnAttempts = 8
-/** Minimum center distance between targets, as a multiple of target size. */
-const MinSpacingFactor = 1.25
+const FlashColor = 0xffffff
+const HitFlashDuration = 0.04
+const ClearFlashDuration = 0.08
+const EmergeDuration = 0.25
 
-export interface TargetSpawner {
-  update: (stepSeconds: number) => void
-  /** Marks a target as hit: it stops being shootable and flashes briefly. */
-  markHit: (target: Target) => void
+export interface TargetSpawnerOptions {
+  spawnPoints: readonly SpawnPointConfig[]
+  camera: Camera
+  /** Targets appear in place instead of sliding out of their wall. */
+  reducedMotion: boolean
 }
 
-const getRandomInRange = ({ min, max }: RangeConfig) => min + Math.random() * (max - min)
+export interface TargetSpawner {
+  /** Shows a Section Target emerging from its Spawn point. */
+  emergeTarget: (sectionTargetIndex: number, spawnPointIndex: number) => void
+  update: (stepSeconds: number) => void
+  /** Brief flash for a Hit that doesn't Clear the Target. */
+  markHit: (target: Target) => void
+  /** The Target stops being shootable, flashes and is released. */
+  markCleared: (target: Target) => void
+}
+
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3
 
 export const createTargetSpawner = (
   pool: TargetPool,
-  level: LevelConfig,
-  camera: Camera,
+  { spawnPoints, camera, reducedMotion }: TargetSpawnerOptions,
 ): TargetSpawner => {
-  const candidatePosition = new Vector3()
-  const minSpacing = level.targetSize * MinSpacingFactor
-  let spawnCooldown = 0
+  const emergeDuration = reducedMotion ? 0 : EmergeDuration
 
-  const countActiveTargets = () => pool.targets.filter((target) => target.state === 'active').length
-
-  const overlapsVisibleTarget = (position: Vector3) =>
-    pool.targets.some(
-      (target) => target.state !== 'idle' && target.mesh.position.distanceTo(position) < minSpacing,
-    )
-
-  const pickSpawnPosition = (): boolean => {
-    const { spawnArea } = level
-    for (let attempt = 0; attempt < MaxSpawnAttempts; attempt++) {
-      candidatePosition.set(
-        getRandomInRange(spawnArea.x),
-        getRandomInRange(spawnArea.y),
-        getRandomInRange(spawnArea.z),
-      )
-      if (!overlapsVisibleTarget(candidatePosition)) return true
-    }
-    return false
-  }
-
-  const trySpawnTarget = (): boolean => {
-    if (countActiveTargets() >= level.maxActiveTargets) return false
-    if (!pickSpawnPosition()) return false
+  const emergeTarget = (sectionTargetIndex: number, spawnPointIndex: number) => {
+    const spawnPoint = spawnPoints[spawnPointIndex]
+    // The Section already counts this Target as up: failing silently would leave it unclearable.
+    if (!spawnPoint) throw new Error(`Section Target ${sectionTargetIndex}: no Spawn point ${spawnPointIndex}`)
     const target = pool.acquire()
-    if (!target) return false
-    target.mesh.position.copy(candidatePosition)
-    // Plane front (+Z) faces the camera. Static camera, so once per spawn is enough.
+    if (!target) throw new Error('Target pool exhausted')
+    const { position, emergeOffset } = spawnPoint
+    target.sectionTargetIndex = sectionTargetIndex
+    target.emergeTo.set(position.x, position.y, position.z)
+    target.emergeFrom.set(emergeOffset.x, emergeOffset.y, emergeOffset.z).add(target.emergeTo)
+    // Plane front (+Z) faces the camera. Static camera, so once per emergence is enough.
+    target.mesh.position.copy(target.emergeTo)
     target.mesh.lookAt(camera.position)
-    return true
+    if (emergeDuration > 0) target.mesh.position.copy(target.emergeFrom)
   }
 
-  const updateTargets = (stepSeconds: number) => {
-    pool.targets.forEach((target) => {
-      if (target.state === 'active') {
-        target.timer += stepSeconds
-        if (target.timer >= level.targetLifetime) pool.release(target)
-      } else if (target.state === 'hit') {
-        target.timer -= stepSeconds
-        if (target.timer <= 0) pool.release(target)
-      }
-    })
+  const updateEmergeMotion = (target: Target, stepSeconds: number) => {
+    if (target.emergeElapsed >= emergeDuration) return
+    target.emergeElapsed += stepSeconds
+    const progress = Math.min(1, target.emergeElapsed / emergeDuration)
+    target.mesh.position.lerpVectors(target.emergeFrom, target.emergeTo, easeOutCubic(progress))
+  }
+
+  const updateFlash = (target: Target, stepSeconds: number) => {
+    if (target.flashTimer <= 0) return
+    target.flashTimer -= stepSeconds
+    if (target.flashTimer > 0) return
+    if (target.state === 'clearing') pool.release(target)
+    else target.mesh.material.color.setHex(TargetColor)
   }
 
   const update = (stepSeconds: number) => {
-    updateTargets(stepSeconds)
-    spawnCooldown -= stepSeconds
-    // If the spawn is blocked (cap reached / no free spot), retry next step.
-    if (spawnCooldown <= 0 && trySpawnTarget()) spawnCooldown = level.spawnInterval
+    pool.targets.forEach((target) => {
+      if (target.state === 'idle') return
+      updateEmergeMotion(target, stepSeconds)
+      updateFlash(target, stepSeconds)
+    })
   }
 
-  const markHit = (target: Target) => {
-    target.state = 'hit'
-    target.timer = HitFlashDuration
-    target.mesh.material.color.setHex(HitFlashColor)
+  const startFlash = (target: Target, duration: number) => {
+    target.flashTimer = duration
+    target.mesh.material.color.setHex(FlashColor)
   }
 
-  return { update, markHit }
+  const markHit = (target: Target) => startFlash(target, HitFlashDuration)
+
+  const markCleared = (target: Target) => {
+    target.state = 'clearing'
+    startFlash(target, ClearFlashDuration)
+  }
+
+  return { emergeTarget, update, markHit, markCleared }
 }

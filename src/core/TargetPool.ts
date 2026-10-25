@@ -1,15 +1,23 @@
-import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
 import type { Object3D, Scene } from 'three'
 
 export const TargetColor = 0xff7a1a
 
-export type TargetState = 'idle' | 'active' | 'hit'
+/** `up`: emerging or emerged, shootable. `clearing`: Cleared, flashing before release. */
+export type TargetState = 'idle' | 'up' | 'clearing'
 
 export interface Target {
   mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
   state: TargetState
-  /** Seconds since spawn (active) or remaining flash time (hit). */
-  timer: number
+  /** Index of the Section Target this mesh shows. */
+  sectionTargetIndex: number
+  /** Seconds since the emerge motion started. */
+  emergeElapsed: number
+  /** Hidden start and emerged end of the emerge motion. */
+  emergeFrom: Vector3
+  emergeTo: Vector3
+  /** Remaining flash time after a Hit or the Clear. */
+  flashTimer: number
 }
 
 export interface TargetPool {
@@ -33,7 +41,16 @@ export const createTargetPool = (scene: Scene, targetSize: number, capacity: num
     const mesh = new Mesh(geometry, new MeshBasicMaterial({ color: TargetColor }))
     mesh.visible = false
     scene.add(mesh)
-    return { mesh, state: 'idle', timer: 0 }
+    const target: Target = {
+      mesh,
+      state: 'idle',
+      sectionTargetIndex: -1,
+      emergeElapsed: 0,
+      emergeFrom: new Vector3(),
+      emergeTo: new Vector3(),
+      flashTimer: 0,
+    }
+    return target
   })
 
   const targetsByMesh = new Map<Object3D, Target>(targets.map((target) => [target.mesh, target]))
@@ -41,8 +58,9 @@ export const createTargetPool = (scene: Scene, targetSize: number, capacity: num
   const acquire = () => {
     const target = targets.find((candidate) => candidate.state === 'idle')
     if (!target) return null
-    target.state = 'active'
-    target.timer = 0
+    target.state = 'up'
+    target.emergeElapsed = 0
+    target.flashTimer = 0
     target.mesh.material.color.setHex(TargetColor)
     target.mesh.visible = true
     return target
@@ -54,7 +72,7 @@ export const createTargetPool = (scene: Scene, targetSize: number, capacity: num
   }
 
   const getActiveMeshes = () =>
-    targets.filter((target) => target.state === 'active').map((target) => target.mesh)
+    targets.filter((target) => target.state === 'up').map((target) => target.mesh)
 
   const findTargetByMesh = (object: Object3D) => targetsByMesh.get(object)
 

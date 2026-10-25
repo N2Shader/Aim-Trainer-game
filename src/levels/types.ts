@@ -6,16 +6,40 @@ export interface Vec3Config {
   z: number
 }
 
-export interface RangeConfig {
-  min: number
-  max: number
+/** Placeholder wall: an axis-aligned box in world space. */
+export interface WallConfig {
+  center: Vec3Config
+  size: Vec3Config
 }
 
-/** Axis-aligned box in world space where target centers may appear. */
-export interface SpawnAreaConfig {
-  x: RangeConfig
-  y: RangeConfig
-  z: RangeConfig
+/** A place on a wall where a Target emerges (ADR 0005). Authored per Level. */
+export interface SpawnPointConfig {
+  /** Target center once it has fully emerged. Must be in the Section's view and not covered by a wall. */
+  position: Vec3Config
+  /** Offset from `position` where the Target starts, hidden behind its wall. */
+  emergeOffset: Vec3Config
+}
+
+/** One Target of a Section. All are Standard Targets until Target types exist (ticket 05). */
+export interface SectionTargetConfig {
+  /** Index into the Level's `spawnPoints`. */
+  spawnPoint: number
+}
+
+/** A fixed set of Targets that must all be Cleared (ADR 0005). */
+export interface SectionConfig {
+  /** In emergence order. */
+  targets: SectionTargetConfig[]
+}
+
+/** The single implicit Target type until `targetTypes` exists (ticket 05). */
+export interface StandardTargetConfig {
+  /** Width and height of the square target plane, in world units. */
+  size: number
+  /** Hits needed to Clear it. Tuned against `weapon.fireRate` (ADR 0004). */
+  resistance: number
+  /** Added to the Score when it is Cleared. */
+  points: number
 }
 
 /** Static camera for the prototype. */
@@ -37,21 +61,20 @@ export interface LevelConfig {
   name: string
   /** Round duration in seconds. */
   timeLimit: number
-  /** Seconds between spawns (spawn rate = 1 / spawnInterval). */
+  /** Seconds between Target emergences in a Section; 0 emerges all that fit at once. */
   spawnInterval: number
   maxActiveTargets: number
-  /** Width and height of the square target plane, in world units. */
-  targetSize: number
-  /** Seconds a target stays up before despawning. */
-  targetLifetime: number
-  pointsPerHit: number
+  standardTarget: StandardTargetConfig
   weapon: WeaponConfig
-  spawnArea: SpawnAreaConfig
+  walls: WallConfig[]
+  spawnPoints: SpawnPointConfig[]
+  /** One Section at the static camera until the Camera rail exists (ticket 09). */
+  section: SectionConfig
   camera: CameraConfig
   // EXTENSION POINT (camera rail): a future `rail?: CameraRailConfig` (spline
   // control points + speed) replaces the static `camera` when present.
   // EXTENSION POINT (target types): a future `targetTypes?: TargetTypeConfig[]`
-  // with spawn weights replaces the single implicit target type.
+  // replaces `standardTarget`, and Section Targets name their type.
 }
 
 // EXTENSION POINT (difficulty settings) — interface only, not implemented.
@@ -61,12 +84,7 @@ export interface LevelConfig {
 export interface DifficultySettings {
   id: string
   name: string
-  overrides: Partial<
-    Pick<
-      LevelConfig,
-      'timeLimit' | 'spawnInterval' | 'maxActiveTargets' | 'targetSize' | 'targetLifetime'
-    >
-  >
+  overrides: Partial<Pick<LevelConfig, 'timeLimit' | 'spawnInterval' | 'maxActiveTargets' | 'standardTarget'>>
 }
 
 // EXTENSION POINT (target types) — interface only, not implemented.
@@ -75,8 +93,8 @@ export interface TargetTypeConfig {
   /** Relative spawn probability within a level. */
   weight: number
   size: number
-  lifetime: number
+  resistance: number
   points: number
   color: number
-  // Future: movement pattern, hits required, penalty (e.g. "don't shoot" targets).
+  // Future: movement pattern, penalty (e.g. No-shoot Targets).
 }

@@ -166,3 +166,15 @@
 > /build-ticket 20
 
 > Seams: MachineGun + Scoring (Recommended).
+
+## Ticket 21: Targets from walls with Resistance — 2026-10-25 15:00
+
+### Prompt 1
+
+> /build-ticket 21
+
+> Seams: Section module (Recommended). Cleared: End the Round (Recommended). Emergence: Sequence, configurable (Recommended). Resistance: 3 Hits (Recommended).
+
+### Prompt 2
+
+> /verify

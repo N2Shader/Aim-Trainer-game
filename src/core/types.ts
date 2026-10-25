@@ -32,9 +32,17 @@ export interface AimPosition {
 export type GameEvents = {
   state: GameState
   aim: AimPosition
+  /** Points this Hit scored: a Target's points on the clearing Hit, 0 otherwise. */
   hit: { points: number }
   miss: undefined
+  /** Every Target in the Section, except No-shoot Targets, is Cleared. */
+  sectionCleared: undefined
   end: GameResults
+}
+
+export interface GameOptions {
+  /** Reduced motion setting; until the Options menu (ticket 12) it is the OS `prefers-reduced-motion`. */
+  reducedMotion: boolean
 }
 
 /** Public, framework-agnostic handle returned by `createGame`. */

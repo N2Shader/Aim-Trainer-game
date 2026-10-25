@@ -5,6 +5,8 @@ import type { AimPosition, Game, GameResults, GameState } from '../core/types'
 import type { LevelConfig } from '../levels/types'
 import { Poki } from '../platform/poki'
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /**
  * Bridges the framework-agnostic core to Vue: creates the game on mount,
  * mirrors its events into refs, and disposes everything on unmount.
@@ -22,7 +24,7 @@ export const useGame = (
   onMounted(() => {
     const canvas = canvasRef.value
     if (!canvas) return
-    game = createGame(canvas, level)
+    game = createGame(canvas, level, { reducedMotion: prefersReducedMotion() })
     game.events.on('state', (state) => {
       gameState.value = state
     })

@@ -58,7 +58,7 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
     const aspect = width / height
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MaxPixelRatio))
     renderer.setSize(width, height, false)
-    // Keep the spawn area's width on screen in portrait / narrow viewports.
+    // Keep the Section's width on screen in portrait / narrow viewports.
     const halfFovTan = aspect < ReferenceAspect ? (baseHalfFovTan * ReferenceAspect) / aspect : baseHalfFovTan
     camera.fov = MathUtils.radToDeg(2 * Math.atan(halfFovTan))
     camera.aspect = aspect

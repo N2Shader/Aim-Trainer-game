@@ -1,5 +1,5 @@
-// Framework-agnostic game entry point. Owns the engine, loop, input, spawner
-// and scoring for one round, and exposes state through events. Loaded with a
+// Framework-agnostic game entry point. Owns the engine, loop, input, Section,
+// spawner and scoring for one round, and exposes state through events. Loaded with a
 // dynamic import so three.js is not part of the menu bundle.
 
 import type { LevelConfig } from '../levels/types'
@@ -10,19 +10,45 @@ import { createMachineGun } from './MachineGun'
 import { createMuzzleFlash } from './MuzzleFlash'
 import { createPointerInput } from './PointerInput'
 import { createScoring, getAccuracy } from './Scoring'
+import { createSection } from './Section'
+import type { SectionTargetSpec } from './Section'
 import { createShooter } from './Shooter'
 import { createTargetPool } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
-import type { Game, GameEvents, GameResults, GameState, GameStatus } from './types'
+import type { Game, GameEvents, GameOptions, GameResults, GameState, GameStatus } from './types'
+import { createWalls } from './Walls'
 
-/** Extra pool slots so hit targets can finish their flash while new ones spawn. */
+/**
+ * Two meshes per Spawn point: a Cleared Target finishes its flash while the
+ * next one emerges there. Enough that the pool never runs out.
+ */
 const PoolCapacityFactor = 2
 
-export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game => {
+/** Every Section Target is a Standard Target until Target types exist (ticket 05). */
+const getSectionTargetSpecs = ({ section, standardTarget }: LevelConfig): SectionTargetSpec[] =>
+  section.targets.map(({ spawnPoint }) => ({
+    spawnPoint,
+    resistance: standardTarget.resistance,
+    points: standardTarget.points,
+    isNoShoot: false,
+  }))
+
+export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig, { reducedMotion }: GameOptions): Game => {
   const events = createEventBus<GameEvents>()
   const engine = createEngine(canvas, level.camera)
-  const pool = createTargetPool(engine.scene, level.targetSize, level.maxActiveTargets * PoolCapacityFactor)
-  const spawner = createTargetSpawner(pool, level, engine.camera)
+  const walls = createWalls(engine.scene, level.walls)
+  const pool = createTargetPool(
+    engine.scene,
+    level.standardTarget.size,
+    level.spawnPoints.length * PoolCapacityFactor,
+  )
+  const spawner = createTargetSpawner(pool, { spawnPoints: level.spawnPoints, camera: engine.camera, reducedMotion })
+  const section = createSection({
+    targets: getSectionTargetSpecs(level),
+    spawnInterval: level.spawnInterval,
+    maxActiveTargets: level.maxActiveTargets,
+    onTargetEmerge: (targetIndex, { spawnPoint }) => spawner.emergeTarget(targetIndex, spawnPoint),
+  })
   const shooter = createShooter(engine.camera)
   const scoring = createScoring()
   const machineGun = createMachineGun(level.weapon)
@@ -42,18 +68,32 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
     onTriggerRelease: machineGun.releaseTrigger,
   })
 
+  /** The Target under the aim, unless a wall is in front of it. */
+  const findTargetUnderAim = () => {
+    const hitObject = shooter.castRay(input.aimNdc.x, input.aimNdc.y, [...walls.meshes, ...pool.getActiveMeshes()])
+    return hitObject ? pool.findTargetByMesh(hitObject) : undefined
+  }
+
+  const registerTargetHit = (points: number) => {
+    scoring.registerHit(points)
+    events.emit('hit', { points })
+  }
+
   /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
   const fireShot = () => {
     muzzleFlash.showForShot()
-    const hitObject = shooter.castRay(input.aimNdc.x, input.aimNdc.y, pool.getActiveMeshes())
-    const target = hitObject ? pool.findTargetByMesh(hitObject) : undefined
-    if (target) {
-      spawner.markHit(target)
-      scoring.registerHit(level.pointsPerHit)
-      events.emit('hit', { points: level.pointsPerHit })
-    } else {
+    const target = findTargetUnderAim()
+    const outcome = target ? section.registerShot(target.sectionTargetIndex) : null
+    // A Shot on a No-shoot Target is a Miss (glossary).
+    if (!target || !outcome || outcome.kind === 'noShoot') {
       scoring.registerMiss()
       events.emit('miss', undefined)
+    } else if (outcome.kind === 'cleared') {
+      spawner.markCleared(target)
+      registerTargetHit(outcome.points)
+    } else {
+      spawner.markHit(target)
+      registerTargetHit(0)
     }
     emitState()
   }
@@ -78,7 +118,14 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
     timeLeft = Math.max(0, timeLeft - stepSeconds)
     if (machineGun.update(stepSeconds)) fireShot()
     muzzleFlash.update(stepSeconds)
+    section.update(stepSeconds)
     spawner.update(stepSeconds)
+    // One Section until the Camera rail exists (ticket 09): Clearing it ends the Round.
+    if (section.isCleared()) {
+      events.emit('sectionCleared', undefined)
+      finishRound()
+      return
+    }
     if (timeLeft === 0) {
       finishRound()
       return
@@ -105,6 +152,7 @@ export const createGame = (canvas: HTMLCanvasElement, level: LevelConfig): Game 
     input.dispose()
     muzzleFlash.dispose()
     pool.dispose()
+    walls.dispose()
     engine.dispose()
     events.clear()
   }

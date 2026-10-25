@@ -50,12 +50,14 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 ```
 src/
   core/            framework-agnostic game (no Vue imports)
-    Game.ts          entry point: createGame(canvas, level) -> Game { events, getState, start, dispose }
+    Game.ts          entry point: createGame(canvas, level, { reducedMotion }) -> Game { events, getState, start, dispose }
     Engine.ts        renderer, scene, static camera, ground + GridHelper, resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     TargetPool.ts    pre-allocated target meshes (shared geometry, one material per target), reused
-    TargetSpawner.ts spawn timing, random position in the spawn area, lifetime, hit flash
-    Shooter.ts       raycast from the camera through the pointer, against active targets only
+    Section.ts       Section rules (no three): emergence order, one Target per Spawn point, Resistance, Clearing, Section Cleared
+    TargetSpawner.ts shows Section Targets: places them at Spawn points, emerge motion, Hit and Clear flash
+    Walls.ts         placeholder wall boxes; they block Shots
+    Shooter.ts       raycast from the camera through the pointer, against walls and up Targets only
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
     MuzzleFlash.ts   placeholder Shot cue: one pooled quad on the camera, shown per Shot
     PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair) + trigger pull/release
@@ -82,8 +84,8 @@ src/
 
 ### Key rules
 
-- **Data-driven levels.** Time limit, spawn timing, Spawn points, Target types (size, points, Resistance), weapon tuning (fire rate, Magazine) and camera all live in `levels/*.ts`. The prototype's target lifetime and random spawn area go away in v1 (ADR 0005). Adding a level or a difficulty must be **config only**.
-- **Core never imports Vue.** UI never touches three.js objects. Communication goes through `game.events` (`state`, `aim`, `hit`, `miss`, `end`).
+- **Data-driven levels.** Time limit, spawn timing, Spawn points, Target types (size, points, Resistance), weapon tuning (fire rate, Magazine) and camera all live in `levels/*.ts`. There is no target Lifetime or random spawn area (ADR 0005). Adding a level or a difficulty must be **config only**.
+- **Core never imports Vue.** UI never touches three.js objects. Communication goes through `game.events` (`state`, `aim`, `hit`, `miss`, `sectionCleared`, `end`).
 - **No per-spawn allocations.** Targets come from a pool. Scratch vectors are reused.
 - **Dispose everything.** `Game.dispose()` stops the loop, removes DOM listeners, and disposes geometries, materials, the grid and the renderer (plus `forceContextLoss()`). Each restart remounts `GameView` and creates a fresh game.
 - **Poki access only through `platform/poki.ts`.** Never call `window.PokiSDK` anywhere else.
@@ -100,10 +102,10 @@ src/
 
 - Level select with a single "Level 1". No difficulty selection.
 - Static camera. Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
-- Flat square targets that face the camera. They spawn at random positions in the spawn area, despawn after their lifetime, and are capped by max active targets. (v1 replaces this: Targets emerge from walls and stay until Cleared, ADR 0005.)
-- A crosshair follows the pointer. Holding fire (mouse, finger or pen) shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). A hit removes the target with a white flash and adds score. A miss is counted.
+- Flat square targets that face the camera. They emerge from authored Spawn points on placeholder walls, one at a time per Spawn point, and stay until Cleared: Resistance 3 Hits (ticket 21, ADR 0005). Level 1 is one Section; Clearing it ends the Round.
+- A crosshair follows the pointer. Holding fire (mouse, finger or pen) shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.
-- 60 s round → results (score, accuracy, best) → restart or back to level select.
+- 60 s round (or until the Section is Cleared) → results (score, accuracy, best) → restart or back to level select.
 - localStorage: selected level, best score per level, last results.
 
 ### v1 (planned)
@@ -114,7 +116,7 @@ The v1 scope, non-goals and settled rules are in `.scratch/v1/` (`spec.md` plus 
 
 - Keep the initial bundle minimal. Import only named exports from `three` (never `import * as THREE`). No unused libraries. Art is glTF loaded per Level within Poki's budget (≤5 MB initial, ≤8 MB total). See ADR 0002.
 - Load the game lazily. `GameView` is a `defineAsyncComponent(() => import(...))`, so three.js and `core/` are in a separate chunk that loads only when a level starts. Do not import `core/` runtime code (or `three`) from menu code. Type-only imports are fine.
-- The renderer pixel ratio is capped at 2. Resize is handled, and on narrow or portrait screens the FOV widens to keep the spawn area visible. The loop pauses while the tab is hidden.
+- The renderer pixel ratio is capped at 2. Resize is handled, and on narrow or portrait screens the FOV widens to keep the Section's width visible. The loop pauses while the tab is hidden.
 - Vite `base: './'` keeps the build relocatable for Poki hosting.
 - Check `pnpm build` output size after changes that touch dependencies or imports.
 
