@@ -20,6 +20,7 @@ We chose JSON over TypeScript configs so the user can author Levels, and paste v
 - ADR 0005's "Spawn points authored per Level, never a random position" is replaced by random free Spawn points along the walls. Everything else in ADR 0005 stands.
 - Ticket 08's open questions are partly settled: the move between Sections is a glide (speed and easing per Level), and Emergence (`stagger` or `all`) is set per Section. Round length, progression and the early-finish reward stay open.
 - A No-shoot Target leaves when the first Shot lands on it (a Miss plus its Time penalty), so a burst costs one penalty. ADR 0005 had it stay up all Section.
+- A No-shoot Target never holds back Emergence. If the next Target is due and every Spawn point is taken, the oldest No-shoot Target up gives way: it leaves without a Miss or a penalty, and the next Target emerges on time. Only Targets still to Clear make Emergence wait.
 - The Timer keeps running during Travel (user's decision), and the Machine gun doesn't fire during it. Travel time therefore counts against the Round, so ticket 08's Round length has to allow for it.
 - `Levels.test.ts` checks that every wall stays at least 1 m from the rail and that `all` Sections have a Spawn point for every Target. Rail edits must keep it passing.
 - The `#debug` tools (tweakpane) load only on the dev server, so they never reach the Poki build.

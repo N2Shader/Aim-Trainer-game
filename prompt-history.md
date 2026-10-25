@@ -239,3 +239,16 @@
 ### Prompt 2
 
 > Uncaught SyntaxError: The requested module '/src/ui/format.ts?t=1792961184107' does not provide an export named 'formatAccuracy' (at LevelSelect.vue:4:10)
+
+### Prompt 3
+
+> What is the next task? (do not do it just show it)
+
+### Prompt 4
+
+> /verify
+
+### Prompt 5
+
+> Remove vue/multi-word-component-name rule and fix
+> [gameplay edge] Section.ts:89: a No-shoot Target keeps its Spawn point until it's shot. this should not be the case the no-shoot target on stagger should not block the continuity. for this case is best if is "ignore" by the stagger in the sense of it should follow the flow but if appear, then the staggers after the same amount of stagger time show the next targer basically ignoring the blocking part

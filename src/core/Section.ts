@@ -25,6 +25,8 @@ export interface SectionOptions {
   random: () => number
   /** Called when a Target emerges at a Spawn point. */
   onTargetEmerge?: (targetIndex: number, spec: SectionTargetSpec, spawnPoint: number) => void
+  /** Called when an up No-shoot Target leaves to free its Spawn point for the next Target. */
+  onNoShootTargetGiveWay?: (targetIndex: number) => void
 }
 
 export type ShotOutcome = { kind: 'hit' } | { kind: 'cleared'; points: number } | { kind: 'noShoot' }
@@ -37,7 +39,7 @@ export interface Section {
   isCleared: () => boolean
 }
 
-/** `removed`: a No-shoot Target that took a Shot. It left, but it was never Cleared. */
+/** `removed`: a No-shoot Target that took a Shot or gave way. It left, but it was never Cleared. */
 type TargetStatus = 'waiting' | 'up' | 'cleared' | 'removed'
 
 interface TargetProgress {
@@ -54,6 +56,7 @@ export const createSection = ({
   spawnInterval,
   random,
   onTargetEmerge,
+  onNoShootTargetGiveWay,
 }: SectionOptions): Section => {
   const progressByTarget: TargetProgress[] = targets.map((spec) => ({ spec, status: 'waiting', hits: 0, spawnPoint: -1 }))
   const isSpawnPointTaken: boolean[] = Array.from({ length: spawnPointCount }, () => false)
@@ -78,9 +81,27 @@ export const createSection = ({
     freeSpawnPointCount += isTaken ? -1 : 1
   }
 
+  /** The Target leaves its Spawn point, which is free for the next one. */
+  const takeDown = (target: TargetProgress, status: 'cleared' | 'removed') => {
+    target.status = status
+    setSpawnPointTaken(target.spawnPoint, false)
+  }
+
+  /** The oldest up No-shoot Target leaves, so No-shoot Targets never hold back Emergence. False if none is up. */
+  const makeRoomFromNoShootTarget = (): boolean => {
+    const targetIndex = progressByTarget.findIndex(({ spec, status }) => spec.isNoShoot && status === 'up')
+    const target = progressByTarget[targetIndex]
+    if (!target) return false
+    takeDown(target, 'removed')
+    onNoShootTargetGiveWay?.(targetIndex)
+    return true
+  }
+
   const emergeNextTarget = (): boolean => {
     const target = progressByTarget[nextTargetIndex]
-    if (!target || freeSpawnPointCount === 0) return false
+    if (!target) return false
+    // Every Spawn point taken: only Targets still to Clear make the next one wait.
+    if (freeSpawnPointCount === 0 && !makeRoomFromNoShootTarget()) return false
     const spawnPoint = findFreeSpawnPoint(Math.floor(random() * freeSpawnPointCount))
     if (spawnPoint < 0) return false
     setSpawnPointTaken(spawnPoint, true)
@@ -95,12 +116,6 @@ export const createSection = ({
     emergeCooldown -= stepSeconds
     // A blocked Target retries next step; the cooldown restarts only after an emergence.
     while (emergeCooldown <= 0 && emergeNextTarget()) emergeCooldown = spawnInterval
-  }
-
-  /** The Target leaves its Spawn point, which is free for the next one. */
-  const takeDown = (target: TargetProgress, status: 'cleared' | 'removed') => {
-    target.status = status
-    setSpawnPointTaken(target.spawnPoint, false)
   }
 
   const registerShot = (targetIndex: number): ShotOutcome | null => {

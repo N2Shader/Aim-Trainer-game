@@ -76,11 +76,11 @@ A small Target worth many points.
 A Target with 3× the Resistance of a Standard Target.
 
 **No-shoot Target**:
-A Target the player must not shoot. The first Shot that lands on it is a Miss, gives a Time penalty and makes it leave, so a burst costs one penalty. It is never Cleared and doesn't block its Section. It is an abstract shape, never a person.
+A Target the player must not shoot. The first Shot that lands on it is a Miss, gives a Time penalty and makes it leave, so a burst costs one penalty. It is never Cleared and doesn't block its Section or its Emergence: when the next Target is due and every Spawn point is taken, the oldest No-shoot Target up gives way (it leaves, with no Miss and no penalty). It is an abstract shape, never a person.
 _Avoid_: Civilian, hostage, friendly
 
 **Spawn point**:
-A place behind the top edge of a wall where a Target emerges. Each wall has Spawn points spaced one Target apart, and each emergence takes a random free one; a Spawn point holds one Target at a time (ADR 0006).
+A place behind the top edge of a wall where a Target emerges. Each wall has Spawn points spaced one Target apart, and each emergence takes a random free one; a Spawn point holds one Target at a time (ADR 0006). Only Targets still to Clear make the next one wait; a No-shoot Target gives its Spawn point way.
 _Avoid_: Spawn area (the prototype's random region), Lifetime (Targets don't expire)
 
 **Emergence**:

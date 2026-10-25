@@ -38,6 +38,8 @@ export interface TargetSpawner {
   markNoShootHit: (target: Target) => void
   /** Removes the Targets still up when their Section is Cleared: its No-shoot Targets. */
   releaseUpTargets: () => void
+  /** Removes the current Section's up Target `sectionTargetIndex` at once, e.g. a No-shoot Target giving way. */
+  releaseUpTarget: (sectionTargetIndex: number) => void
 }
 
 export const createTargetSpawner = (
@@ -115,5 +117,11 @@ export const createTargetSpawner = (
       if (target.state === 'up') pool.release(target)
     })
 
-  return { emergeTarget, update, markHit, markCleared, markNoShootHit, releaseUpTargets }
+  // Only the current Section has Targets up: the last one's were released when it was Cleared.
+  const releaseUpTarget = (sectionTargetIndex: number) => {
+    const target = pool.targets.find((candidate) => candidate.state === 'up' && candidate.sectionTargetIndex === sectionTargetIndex)
+    if (target) pool.release(target)
+  }
+
+  return { emergeTarget, update, markHit, markCleared, markNoShootHit, releaseUpTargets, releaseUpTarget }
 }

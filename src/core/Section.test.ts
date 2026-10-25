@@ -110,16 +110,51 @@ describe('Section', () => {
     expect(section.isCleared()).toBe(false)
   })
 
-  it('frees the Spawn point of a No-shoot Target that took a Shot', () => {
+  it('never holds back a stagger for a No-shoot Target: it gives way and the next Target emerges on time', () => {
     const emergedTargets: number[] = []
+    const givenWayTargets: number[] = []
     const section = createTestSection({
       targets: [createNoShootSpec(), createStandardSpec(1)],
       spawnPointCount: 1,
+      spawnInterval: 0.5,
       onTargetEmerge: (targetIndex) => emergedTargets.push(targetIndex),
+      onNoShootTargetGiveWay: (targetIndex) => givenWayTargets.push(targetIndex),
     })
     section.update(FixedStep)
-    section.registerShot(0)
-    section.update(FixedStep)
+    for (let step = 0; step < 25; step++) section.update(FixedStep)
+    expect(emergedTargets).toEqual([0])
+    for (let step = 0; step < 10; step++) section.update(FixedStep)
     expect(emergedTargets).toEqual([0, 1])
+    expect(givenWayTargets).toEqual([0])
+    // Gone without a Shot: no Miss, no Time penalty, and Shots no longer land on it.
+    expect(section.registerShot(0)).toBeNull()
+    expect(section.registerShot(1)).toEqual({ kind: 'cleared', points: 100 })
+    expect(section.isCleared()).toBe(true)
+  })
+
+  it('makes the oldest up No-shoot Target give way first', () => {
+    const givenWayTargets: number[] = []
+    const section = createTestSection({
+      targets: [createNoShootSpec(), createStandardSpec(1), createNoShootSpec(), createStandardSpec(1)],
+      spawnPointCount: 3,
+      onNoShootTargetGiveWay: (targetIndex) => givenWayTargets.push(targetIndex),
+    })
+    section.update(FixedStep)
+    expect(givenWayTargets).toEqual([0])
+  })
+
+  it('gives no Spawn point from a Target still to Clear: the next one waits', () => {
+    const emergedTargets: number[] = []
+    const givenWayTargets: number[] = []
+    const section = createTestSection({
+      targets: [createStandardSpec(1), createNoShootSpec()],
+      spawnPointCount: 1,
+      onTargetEmerge: (targetIndex) => emergedTargets.push(targetIndex),
+      onNoShootTargetGiveWay: (targetIndex) => givenWayTargets.push(targetIndex),
+    })
+    section.update(FixedStep)
+    section.update(FixedStep)
+    expect(emergedTargets).toEqual([0])
+    expect(givenWayTargets).toEqual([])
   })
 })

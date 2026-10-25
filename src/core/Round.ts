@@ -68,6 +68,7 @@ export const createRound = (options: RoundOptions): Round => {
         if (!spawnPoint) throw new Error(`Section ${index + 1}: no Spawn point ${spawnPointIndex}`)
         spawner.emergeTarget(targetIndex, spec.typeId, group, spawnPoint)
       },
+      onNoShootTargetGiveWay: spawner.releaseUpTarget,
     })
   }
 
