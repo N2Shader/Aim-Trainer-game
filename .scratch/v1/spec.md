@@ -70,7 +70,7 @@ The full game, submitted to Poki:
 - **Types:** Standard, Moving, Bonus, Armored, No-shoot. Only the Moving type moves. Types always differ by shape and colour together.
 - **Armored:** 3× the Resistance of a Standard Target. Every Hit counts for Accuracy and shows a damage step. Points come only on the clearing Hit.
 - **Bonus:** small and worth many points. It's no longer short-lived.
-- **No-shoot:** hitting it gives a Time penalty set per Difficulty (e.g. Easy 5 s, Medium 5 s, Hard 10 s). The Shot counts as a Miss. Score never goes down. It stays up, is never Cleared and doesn't block its Section. Under automatic fire, a burst through a No-shoot must not stack penalties without limit (tuning in ticket 05).
+- **No-shoot:** hitting it gives a Time penalty set per Difficulty (e.g. Easy 5 s, Medium 5 s, Hard 10 s). The Shot counts as a Miss. Score never goes down. It stays up until a Shot lands on it, then leaves, so a burst through it costs one Time penalty. It is never Cleared and doesn't block its Section.
 
 ### Scoring
 
@@ -122,10 +122,10 @@ Reference games and sites: pending from the user.
 
 ## Open questions
 
-- **Camera rail motion (Q4):** settled as Section to Section (ADR 0005). Fixed view per Section, no player look control. Still open: how the move between Sections looks (cut or short glide), and how many Sections a Level has. Together with the Timer, this decides Round length versus Poki's playtime target (>3 min average).
-- **Within a Section:** do its Targets emerge all at once or in a sequence?
+- **Camera rail motion (Q4):** settled as Section to Section (ADR 0005). Fixed view per Section, no player look control. The move between Sections is a glide with a speed and easing per Level (ADR 0006). Level 1 has 3 Sections for now. The Timer keeps running during Travel (user's decision), so travel speed and the distance between Sections count against it. Together with the Timer, this decides Round length versus Poki's playtime target (>3 min average).
+- **Within a Section:** settled, ADR 0006. Each Section sets `stagger` or `all`; the order is random, each Target at a random free Spawn point.
 - **Finishing early:** what does clearing the last Section before the Timer runs out give (time bonus, nothing)?
-- **No-shoot under automatic fire:** one Time penalty per Hit, or one per burst / a short cooldown?
+- **No-shoot under automatic fire:** settled by the user: the first Shot that lands on a No-shoot Target makes it leave, so a burst costs one Time penalty.
 - **Progression (Q5):** stars, unlocks or none?
 - **Asset compression tooling:** gltf-transform script, Blender exporter only, or ad hoc. Still being explored.
 - **UI references:** pending from the user.

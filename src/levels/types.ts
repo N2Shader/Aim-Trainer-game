@@ -1,51 +1,115 @@
 // Level configs are plain data (no three.js imports) so the menu chunk stays tiny.
+// Each Level is authored as JSON (`<level>.json`), the source of truth for how its
+// world behaves. `level.schema.json` validates it in the editor; these types mirror
+// that schema, so change both together (ADR 0006).
 
-export interface Vec3Config {
-  x: number
-  y: number
-  z: number
-}
+/** World position `[x, y, z]` in metres. Y is up; the ground is y = 0. */
+export type Vec3Tuple = [number, number, number]
 
-/** Placeholder wall: an axis-aligned box in world space. */
-export interface WallConfig {
-  center: Vec3Config
-  size: Vec3Config
-}
+export type EasingName =
+  | 'linear'
+  | 'easeInQuad'
+  | 'easeOutQuad'
+  | 'easeInOutQuad'
+  | 'easeInCubic'
+  | 'easeOutCubic'
+  | 'easeInOutCubic'
+  | 'easeInOutSine'
 
-/** A place on a wall where a Target emerges (ADR 0005). Authored per Level. */
-export interface SpawnPointConfig {
-  /** Target center once it has fully emerged. Must be in the Section's view and not covered by a wall. */
-  position: Vec3Config
-  /** Offset from `position` where the Target starts, hidden behind its wall. */
-  emergeOffset: Vec3Config
-}
+/** Flat placeholder shape. Target types differ by shape and colour together, never colour alone. */
+export type TargetShape = 'square' | 'circle' | 'triangle' | 'diamond' | 'hexagon'
 
-/** One Target of a Section. All are Standard Targets until Target types exist (ticket 05). */
-export interface SectionTargetConfig {
-  /** Index into the Level's `spawnPoints`. */
-  spawnPoint: number
-}
+/** How a Target type acts. Behaviors are code; Target types are config built on them. */
+export type TargetBehavior = 'static' | 'moving' | 'noShoot'
 
-/** A fixed set of Targets that must all be Cleared (ADR 0005). */
-export interface SectionConfig {
-  /** In emergence order. */
-  targets: SectionTargetConfig[]
-}
-
-/** The single implicit Target type until `targetTypes` exists (ticket 05). */
-export interface StandardTargetConfig {
-  /** Width and height of the square target plane, in world units. */
+interface TargetLookConfig {
+  shape: TargetShape
+  /** Width (and height) in metres. */
   size: number
-  /** Hits needed to Clear it. Tuned against `weapon.fireRate` (ADR 0004). */
-  resistance: number
-  /** Added to the Score when it is Cleared. */
+  /** CSS hex colour, e.g. `#ff7a1a`. */
+  color: string
+}
+
+interface ShootableTargetConfig {
+  /** Resistance = the Level's `baseResistance` × this, in Hits. Armored is 3. */
+  resistanceMultiplier: number
+  /** Added to the Score on the clearing Hit. */
   points: number
 }
 
-/** Static camera for the prototype. */
+/** Emerges from a wall and stays there until Cleared. */
+export interface StaticTargetTypeConfig extends TargetLookConfig, ShootableTargetConfig {
+  behavior: 'static'
+}
+
+/** Box a Moving Target flies in, in its Section's frame, in front of the walls. */
+export interface FlightAreaConfig {
+  /** Centred on the view, in metres. */
+  width: number
+  minHeight: number
+  maxHeight: number
+  /** Metres ahead of the camera. */
+  distance: number
+}
+
+/** Emerges from a wall, then flies around the Section's view until Cleared. */
+export interface MovingTargetTypeConfig extends TargetLookConfig, ShootableTargetConfig {
+  behavior: 'moving'
+  /** Every leg of the flight picks a random speed in this range, in m/s. */
+  speed: { min: number; max: number }
+  flightArea: FlightAreaConfig
+}
+
+/**
+ * Must not be shot. The first Shot on it is a Miss, costs Timer seconds and makes it leave.
+ * Never Cleared, never blocks its Section.
+ */
+export interface NoShootTargetTypeConfig extends TargetLookConfig {
+  behavior: 'noShoot'
+  /** Seconds taken off the Timer. */
+  timePenalty: number
+}
+
+export type TargetTypeConfig = StaticTargetTypeConfig | MovingTargetTypeConfig | NoShootTargetTypeConfig
+
+/** Placeholder wall standing on the ground, in its Section's frame. Targets emerge from behind its top edge. */
+export interface WallConfig {
+  /** Metres to the right of the camera (negative: left). */
+  x: number
+  /** Metres ahead of the camera. */
+  distance: number
+  width: number
+  height: number
+}
+
+/** `stagger`: one Target every `staggerInterval` seconds. `all`: every Target at once. */
+export type AppearMode = 'stagger' | 'all'
+
+/** One stop on the Camera rail with a fixed set of Targets (ADR 0005). */
+export interface SectionConfig {
+  /** Where the camera stops: rail progress by distance, 0 (start) to 1 (end). */
+  at: number
+  appear: AppearMode
+  /** How many Targets of each type, by Target type id. They emerge in a random order. */
+  targets: Record<string, number>
+  /** Reserved for a point the camera looks at. Only null is supported: look forward along the rail. */
+  lookAt: null
+  walls: WallConfig[]
+}
+
+export interface RailConfig {
+  /** World points the Camera rail passes through, start to end (centripetal Catmull-Rom). */
+  points: Vec3Tuple[]
+}
+
+/** The camera's glide from one Section to the next. */
+export interface TravelConfig {
+  /** Average speed in m/s; the easing shapes it. */
+  speed: number
+  easing: EasingName
+}
+
 export interface CameraConfig {
-  position: Vec3Config
-  lookAt: Vec3Config
   /** Vertical field of view in degrees, at a 16:9 reference aspect. */
   fov: number
 }
@@ -59,22 +123,20 @@ export interface WeaponConfig {
 export interface LevelConfig {
   id: string
   name: string
-  /** Round duration in seconds. */
+  /** Timer start, in seconds. */
   timeLimit: number
-  /** Seconds between Target emergences in a Section; 0 emerges all that fit at once. */
-  spawnInterval: number
-  maxActiveTargets: number
-  standardTarget: StandardTargetConfig
   weapon: WeaponConfig
-  walls: WallConfig[]
-  spawnPoints: SpawnPointConfig[]
-  /** One Section at the static camera until the Camera rail exists (ticket 09). */
-  section: SectionConfig
   camera: CameraConfig
-  // EXTENSION POINT (camera rail): a future `rail?: CameraRailConfig` (spline
-  // control points + speed) replaces the static `camera` when present.
-  // EXTENSION POINT (target types): a future `targetTypes?: TargetTypeConfig[]`
-  // replaces `standardTarget`, and Section Targets name their type.
+  /** Resistance of a Standard Target, in Hits. Tuned against `weapon.fireRate` (ADR 0004). */
+  baseResistance: number
+  /** Seconds between emergences in a `stagger` Section. */
+  staggerInterval: number
+  /** By Target type id. Adding a type with an existing behavior is config only. */
+  targetTypes: Record<string, TargetTypeConfig>
+  rail: RailConfig
+  travel: TravelConfig
+  /** In rail order. After the last one the camera travels to the end of the rail and the Round ends. */
+  sections: SectionConfig[]
 }
 
 // EXTENSION POINT (difficulty settings) — interface only, not implemented.
@@ -84,17 +146,5 @@ export interface LevelConfig {
 export interface DifficultySettings {
   id: string
   name: string
-  overrides: Partial<Pick<LevelConfig, 'timeLimit' | 'spawnInterval' | 'maxActiveTargets' | 'standardTarget'>>
-}
-
-// EXTENSION POINT (target types) — interface only, not implemented.
-export interface TargetTypeConfig {
-  id: string
-  /** Relative spawn probability within a level. */
-  weight: number
-  size: number
-  resistance: number
-  points: number
-  color: number
-  // Future: movement pattern, penalty (e.g. No-shoot Targets).
+  overrides: Partial<Pick<LevelConfig, 'timeLimit' | 'staggerInterval' | 'travel' | 'targetTypes'>>
 }

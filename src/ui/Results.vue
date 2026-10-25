@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GameResults } from '../core/types'
-import { formatAccuracy } from './format'
+import { formatAccuracy, formatTimeLeft } from './format'
 
 defineProps<{
   results: GameResults
@@ -13,8 +13,9 @@ const emit = defineEmits<{ restart: []; back: [] }>()
 
 <template>
   <div>
-    <h2>Time's up</h2>
+    <h2>{{ results.timeLeft > 0 ? 'All Sections Cleared' : "Time's up" }}</h2>
     <p>Score: {{ results.score }}{{ isNewBest ? ' (new best!)' : '' }}</p>
+    <p>Time left: {{ formatTimeLeft(results.timeLeft) }}</p>
     <p>Accuracy: {{ formatAccuracy(results.accuracy) }} ({{ results.hits }}/{{ results.shots }})</p>
     <p>Best: {{ bestScore }}</p>
     <button type="button" @click="emit('restart')">Restart</button>

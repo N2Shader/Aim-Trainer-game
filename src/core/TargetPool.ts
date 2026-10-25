@@ -1,67 +1,86 @@
-import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
-import type { Object3D, Scene } from 'three'
+import { Color, Mesh, MeshBasicMaterial, Vector3 } from 'three'
+import type { BufferGeometry, Object3D } from 'three'
+import { createTargetGeometry } from './TargetShapes'
+import type { TargetPoolEntry } from './TargetTypes'
 
-export const TargetColor = 0xff7a1a
-
-/** `up`: emerging or emerged, shootable. `clearing`: Cleared, flashing before release. */
-export type TargetState = 'idle' | 'up' | 'clearing'
+/** `up`: emerging or emerged, shootable. `leaving`: Cleared, or a No-shoot Target that took a Shot; flashing before release. */
+export type TargetState = 'idle' | 'up' | 'leaving'
 
 export interface Target {
-  mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
+  mesh: Mesh<BufferGeometry, MeshBasicMaterial>
+  /** Target type id from the Level's `targetTypes`; fixed for each pooled mesh. */
+  typeId: string
+  /** The type's colour, restored after a flash. */
+  color: number
   state: TargetState
   /** Index of the Section Target this mesh shows. */
   sectionTargetIndex: number
   /** Seconds since the emerge motion started. */
   emergeElapsed: number
-  /** Hidden start and emerged end of the emerge motion. */
+  /** Hidden start and emerged end of the emerge motion, in the Section's frame. */
   emergeFrom: Vector3
   emergeTo: Vector3
   /** Remaining flash time after a Hit or the Clear. */
   flashTimer: number
+  /** Moving Targets: whether the flight has started, the end of the current leg and its speed. */
+  isFlying: boolean
+  flightDestination: Vector3
+  flightSpeed: number
 }
 
 export interface TargetPool {
   targets: readonly Target[]
-  acquire: () => Target | null
+  acquire: (typeId: string) => Target | null
   release: (target: Target) => void
   getActiveMeshes: () => Object3D[]
   findTargetByMesh: (object: Object3D) => Target | undefined
   dispose: () => void
 }
 
-/**
- * Pre-allocates every target mesh up front and reuses them; no meshes are
- * created or destroyed during play. Geometry is shared; each target owns its
- * material so it can flash independently.
- */
-export const createTargetPool = (scene: Scene, targetSize: number, capacity: number): TargetPool => {
-  const geometry = new PlaneGeometry(targetSize, targetSize)
+const createTarget = (typeId: string, geometry: BufferGeometry, color: number): Target => {
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ color }))
+  mesh.visible = false
+  return {
+    mesh,
+    typeId,
+    color,
+    state: 'idle',
+    sectionTargetIndex: -1,
+    emergeElapsed: 0,
+    emergeFrom: new Vector3(),
+    emergeTo: new Vector3(),
+    flashTimer: 0,
+    isFlying: false,
+    flightDestination: new Vector3(),
+    flightSpeed: 0,
+  }
+}
 
-  const targets: Target[] = Array.from({ length: capacity }, () => {
-    const mesh = new Mesh(geometry, new MeshBasicMaterial({ color: TargetColor }))
-    mesh.visible = false
-    scene.add(mesh)
-    const target: Target = {
-      mesh,
-      state: 'idle',
-      sectionTargetIndex: -1,
-      emergeElapsed: 0,
-      emergeFrom: new Vector3(),
-      emergeTo: new Vector3(),
-      flashTimer: 0,
-    }
-    return target
+/**
+ * Pre-allocates every Target mesh up front, per Target type, and reuses them;
+ * no meshes are created or destroyed during play. Each type shares one
+ * geometry; each Target owns its material so it can flash on its own. The
+ * spawner parents a mesh to its Section's group when it emerges.
+ */
+export const createTargetPool = (entries: readonly TargetPoolEntry[]): TargetPool => {
+  const geometries = entries.map(({ type }) => createTargetGeometry(type.shape, type.size))
+  const targets = entries.flatMap(({ typeId, type, capacity }, entryIndex) => {
+    const geometry = geometries[entryIndex]
+    if (!geometry) return []
+    const color = new Color(type.color).getHex()
+    return Array.from({ length: capacity }, () => createTarget(typeId, geometry, color))
   })
 
   const targetsByMesh = new Map<Object3D, Target>(targets.map((target) => [target.mesh, target]))
 
-  const acquire = () => {
-    const target = targets.find((candidate) => candidate.state === 'idle')
+  const acquire = (typeId: string) => {
+    const target = targets.find((candidate) => candidate.state === 'idle' && candidate.typeId === typeId)
     if (!target) return null
     target.state = 'up'
     target.emergeElapsed = 0
     target.flashTimer = 0
-    target.mesh.material.color.setHex(TargetColor)
+    target.isFlying = false
+    target.mesh.material.color.setHex(target.color)
     target.mesh.visible = true
     return target
   }
@@ -71,17 +90,16 @@ export const createTargetPool = (scene: Scene, targetSize: number, capacity: num
     target.mesh.visible = false
   }
 
-  const getActiveMeshes = () =>
-    targets.filter((target) => target.state === 'up').map((target) => target.mesh)
+  const getActiveMeshes = () => targets.filter((target) => target.state === 'up').map((target) => target.mesh)
 
   const findTargetByMesh = (object: Object3D) => targetsByMesh.get(object)
 
   const dispose = () => {
     targets.forEach((target) => {
-      scene.remove(target.mesh)
+      target.mesh.removeFromParent()
       target.mesh.material.dispose()
     })
-    geometry.dispose()
+    geometries.forEach((geometry) => geometry.dispose())
     targetsByMesh.clear()
   }
 

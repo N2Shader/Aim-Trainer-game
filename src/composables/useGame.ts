@@ -20,6 +20,18 @@ export const useGame = (
   const gameState = shallowRef<GameState | null>(null)
   const aimPosition = shallowRef<AimPosition | null>(null)
   let game: Game | null = null
+  let disposeDebugTools: (() => void) | null = null
+
+  /** The #debug tools (src/debug), only on the dev server and only with #debug in the URL. */
+  const mountDebugToolsIfRequested = (debugGame: Game) => {
+    // Builds replace import.meta.env.DEV with false, which drops this import (and tweakpane) from the bundle.
+    if (import.meta.env.DEV && window.location.hash === '#debug') {
+      void import('../debug/DebugTools').then(({ mountDebugTools }) => {
+        // The game may have been unmounted while the tools loaded.
+        if (game === debugGame) disposeDebugTools = mountDebugTools(debugGame.debug)
+      })
+    }
+  }
 
   onMounted(() => {
     const canvas = canvasRef.value
@@ -37,9 +49,12 @@ export const useGame = (
     })
     Poki.gameplayStart()
     game.start()
+    mountDebugToolsIfRequested(game)
   })
 
   onBeforeUnmount(() => {
+    disposeDebugTools?.()
+    disposeDebugTools = null
     if (game?.getState().status === 'running') Poki.gameplayStop()
     game?.dispose()
     game = null

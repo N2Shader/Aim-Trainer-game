@@ -1,5 +1,7 @@
-import type { PerspectiveCamera } from 'three'
+import type { Camera, PerspectiveCamera, Scene } from 'three'
+import type { LevelConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { Rail } from './Rail'
 
 export type GameStatus = 'idle' | 'running' | 'ended'
 
@@ -19,6 +21,8 @@ export interface GameResults extends ScoreSnapshot {
   levelId: string
   /** hits / shots in the 0..1 range (0 when no shots were fired). */
   accuracy: number
+  /** Seconds left on the Timer when the Round ended: 0 when it ran out, more when every Section was Cleared. */
+  timeLeft: number
   /** Unix epoch milliseconds. */
   finishedAt: number
 }
@@ -45,20 +49,33 @@ export interface GameOptions {
   reducedMotion: boolean
 }
 
+/**
+ * Dev-only handle for the #debug tools (`src/debug`), which load only on the
+ * dev server. Gameplay and UI code never use it.
+ */
+export interface GameDebugAccess {
+  scene: Scene
+  canvas: HTMLCanvasElement
+  /** The gameplay camera the Camera rail moves. */
+  camera: PerspectiveCamera
+  /** The live Level config. Debug edits change it in memory: they survive Retry, not a page reload. */
+  level: LevelConfig
+  rail: Rail
+  /** Rail progress (0..1) of the gameplay camera, per the Round. */
+  getCameraProgress: () => number
+  /** Re-reads `level.rail.points` and each Section's `at`, re-places the Sections and puts the camera back at its stop. */
+  refreshWorld: () => void
+  /** Renders from another camera; null goes back to the gameplay camera. */
+  setRenderCamera: (camera: Camera | null) => void
+  /** Freezes the Round (Timer, emergence, firing) while a debug camera is in use. */
+  setPaused: (isPaused: boolean) => void
+}
+
 /** Public, framework-agnostic handle returned by `createGame`. */
 export interface Game {
   events: EventBus<GameEvents>
   getState: () => GameState
   start: () => void
   dispose: () => void
-}
-
-// EXTENSION POINT (camera rail) — interface only, not implemented.
-// The prototype camera is static. A rail would move the camera along a
-// spline each fixed step; `Game.update` would call `rail.update(...)` before
-// spawning, and the spawner would place targets relative to the rail.
-export interface CameraRail {
-  update: (camera: PerspectiveCamera, elapsedSeconds: number) => void
-  /** Total travel time; may drive the level's time limit. */
-  duration: number
+  debug: GameDebugAccess
 }

@@ -9,13 +9,15 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three'
+import type { Camera } from 'three'
 import type { CameraConfig } from '../levels/types'
 
 const MaxPixelRatio = 2
 /** Aspect the configured FOV is tuned for; narrower screens widen the FOV. */
 const ReferenceAspect = 16 / 9
-const GroundSize = 60
-const GridDivisions = 60
+/** Covers the whole course: rail and Section walls stay within ±30 m today. */
+const GroundSize = 120
+const GridDivisions = 120
 const BackgroundColor = 0x0b0f14
 const GroundColor = 0x11161d
 const GridCenterColor = 0x3a7bd5
@@ -25,6 +27,8 @@ export interface Engine {
   scene: Scene
   camera: PerspectiveCamera
   render: () => void
+  /** Renders from another camera (the #debug orbit camera); null goes back to the gameplay camera. */
+  setRenderCamera: (camera: Camera | null) => void
   dispose: () => void
 }
 
@@ -34,10 +38,9 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
   const scene = new Scene()
   scene.background = new Color(BackgroundColor)
 
+  // Placed by the Camera rail (RailCamera).
   const camera = new PerspectiveCamera(cameraConfig.fov, 1, 0.1, 200)
-  const { position, lookAt } = cameraConfig
-  camera.position.set(position.x, position.y, position.z)
-  camera.lookAt(lookAt.x, lookAt.y, lookAt.z)
+  let renderCamera: Camera = camera
   // In the scene so camera-attached objects (the muzzle flash) render.
   scene.add(camera)
 
@@ -69,7 +72,11 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
   window.addEventListener('resize', resizeToCanvas)
 
   const render = () => {
-    renderer.render(scene, camera)
+    renderer.render(scene, renderCamera)
+  }
+
+  const setRenderCamera = (nextCamera: Camera | null) => {
+    renderCamera = nextCamera ?? camera
   }
 
   const dispose = () => {
@@ -83,5 +90,5 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
     renderer.forceContextLoss()
   }
 
-  return { scene, camera, render, dispose }
+  return { scene, camera, render, setRenderCamera, dispose }
 }

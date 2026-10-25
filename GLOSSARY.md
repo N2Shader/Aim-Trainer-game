@@ -30,16 +30,20 @@ _Avoid_: Clock, temporizador, time left (that's the Timer's current value)
 Seconds taken off the Timer as punishment, e.g. for hitting a No-shoot Target.
 
 **Results**:
-The summary shown when a Round ends: score, accuracy and best score.
+The summary shown when a Round ends: score, time left on the Timer, accuracy and best score.
 _Avoid_: Game over, end screen
 
 **Camera rail**:
 The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player can't move or turn the view, only aim.
 _Avoid_: Track, spline (implementation term), roller coaster
 
+**Travel**:
+The camera's glide along the Camera rail from a Cleared Section to the next one, at the Level's travel speed and easing. The Timer keeps running during Travel; the Machine gun doesn't fire.
+_Avoid_: Transition, cutscene
+
 **Section**:
 One stop on the Camera rail with its own fixed set of Targets and one fixed, authored camera view that shows all of them. The camera waits there until every Target in it is Cleared, then moves to the next Section. A Level is a sequence of Sections.
-_Avoid_: Station, wave, room, checkpoint
+_Avoid_: Station, wave, room, checkpoint, stop (say Section; where it sits on the rail is its `at`)
 
 ### Targets
 
@@ -56,14 +60,14 @@ A Target that has taken as many Hits as its Resistance. It is removed and its po
 _Avoid_: Killed, destroyed
 
 **Target type**:
-The kind of a Target, which sets how it scores and behaves. Every type differs by shape and colour, never colour alone. The v1 types are Standard, Moving, Bonus, Armored and No-shoot.
+The kind of a Target, which sets how it scores and behaves. Every type differs by shape and colour, never colour alone. The v1 types are Standard, Moving, Bonus, Armored and No-shoot. In the Level JSON each type is built on a behavior (static, moving or No-shoot), so a new type on an existing behavior is config only.
 _Avoid_: Enemy type, variant
 
 **Standard Target**:
 A static Target worth base points, with the base Resistance.
 
 **Moving Target**:
-A Target that slides or swings along a short path.
+A Target that emerges from a wall like the others, then flies around its Section's view between random points, at a random speed for each leg.
 
 **Bonus Target**:
 A small Target worth many points.
@@ -72,12 +76,16 @@ A small Target worth many points.
 A Target with 3× the Resistance of a Standard Target.
 
 **No-shoot Target**:
-A Target the player must not shoot; hitting it gives a Time penalty. It is never Cleared and doesn't block its Section. It is an abstract shape, never a person.
+A Target the player must not shoot. The first Shot that lands on it is a Miss, gives a Time penalty and makes it leave, so a burst costs one penalty. It is never Cleared and doesn't block its Section. It is an abstract shape, never a person.
 _Avoid_: Civilian, hostage, friendly
 
 **Spawn point**:
-A place on a wall of the Level where a Target emerges. Authored per Level, never a random position.
+A place behind the top edge of a wall where a Target emerges. Each wall has Spawn points spaced one Target apart, and each emergence takes a random free one; a Spawn point holds one Target at a time (ADR 0006).
 _Avoid_: Spawn area (the prototype's random region), Lifetime (Targets don't expire)
+
+**Emergence**:
+How a Section's Targets come out, set per Section: staggered (one every stagger interval) or all at once. The order of the Targets is random.
+_Avoid_: Wave, spawn burst
 
 ### Shooting and scoring
 

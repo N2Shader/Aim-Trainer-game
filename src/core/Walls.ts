@@ -1,8 +1,15 @@
 import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three'
-import type { Object3D, Scene } from 'three'
+import type { Object3D } from 'three'
 import type { WallConfig } from '../levels/types'
+import { WallDepth } from './SpawnPoints'
 
 const WallColor = 0x2a3542
+
+/** A Section's walls and the group they stand in. */
+export interface WallPlacement {
+  parent: Object3D
+  walls: readonly WallConfig[]
+}
 
 export interface Walls {
   /** Wall meshes; Shots that land on a wall are Misses. */
@@ -10,21 +17,23 @@ export interface Walls {
   dispose: () => void
 }
 
-/** Placeholder walls Targets emerge from: one shared unit box, scaled per wall. */
-export const createWalls = (scene: Scene, wallConfigs: readonly WallConfig[]): Walls => {
+/** Placeholder walls Targets emerge from: one shared unit box, scaled per wall, in its Section's frame. */
+export const createWalls = (placements: readonly WallPlacement[]): Walls => {
   const geometry = new BoxGeometry(1, 1, 1)
   const material = new MeshBasicMaterial({ color: WallColor })
 
-  const meshes = wallConfigs.map(({ center, size }) => {
-    const mesh = new Mesh(geometry, material)
-    mesh.position.set(center.x, center.y, center.z)
-    mesh.scale.set(size.x, size.y, size.z)
-    scene.add(mesh)
-    return mesh
-  })
+  const meshes = placements.flatMap(({ parent, walls }) =>
+    walls.map(({ x, distance, width, height }) => {
+      const mesh = new Mesh(geometry, material)
+      mesh.position.set(x, height / 2, -distance)
+      mesh.scale.set(width, height, WallDepth)
+      parent.add(mesh)
+      return mesh
+    }),
+  )
 
   const dispose = () => {
-    meshes.forEach((mesh) => scene.remove(mesh))
+    meshes.forEach((mesh) => mesh.removeFromParent())
     geometry.dispose()
     material.dispose()
   }

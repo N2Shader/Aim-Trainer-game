@@ -40,6 +40,8 @@ const parseGameResults = (raw: unknown): GameResults | null => {
     hits: hits as number,
     shots: shots as number,
     accuracy: accuracy as number,
+    // Saves from before Results showed the time left have none.
+    timeLeft: isFiniteNumber(raw.timeLeft) ? raw.timeLeft : 0,
     finishedAt: finishedAt as number,
   }
 }

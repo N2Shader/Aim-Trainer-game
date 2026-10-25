@@ -178,3 +178,64 @@
 ### Prompt 2
 
 > /verify
+
+## World JSON, SVG Camera rail and #debug tools — 2026-10-25 20:15
+
+### Prompt 1 (sent once, interrupted, then resent with the second half)
+
+> I don't know if there is a task for creating the world but let's try to start with it
+>
+> On the follow svg I have tried (I'm not a very good designer) to quickly draw and svg that is going to be the based of the "rail" of our shooter [@Vector%201.svg](file:///C:/Users/Jaime/Downloads/Vector%201.svg) undertand it and apply to it. I'll define the follow move behaviour down.
+>
+> We need to install tweakpane and make it accessible only if the URL has a hash #debug otherwise shouldn't be included on the imports (it should not be included on the final bundle anyway), here let's define sections or folder each with a button of copy, where allows me to copy the curve points for later paste it here.
+>
+> If we are on #debug we got a debug mode where the curve is visible, where scroll makes my camera move thourgh the curve, where I can have the option to orbit the scene.
+>
+> We need to define a JSON schema that will be our main source of truth about the behaivour of our world, right now we got
+> - targets (this appear from behind a wall)
+> - armoured targets (same behaivour but the have x3 more resist points)
+> - Friendly target (if you shoot them you got penalize)
+> - Moving target (this is a spetial fly target that move arount the screen with random speeds)
+> - Keep space for more in the future
+>
+> All plane should have different colour to easily identify
+>
+> The JSON will have some events and the targets needs to have 2 behaivours
+> - They appear in a staggering fashion
+> - They appear all at once
+> (always in random position from behind a wall)
+>
+> Our json controls this behaivour, controls how many targets, the number of stops (once we kill all our target we move to our next stop until we reach the end of the path) if a moving target appear, etc. in the future will include camera lookat but for now all always looking forward will work.
+>
+> As an example our first json could be: initial { targets: 7, appear: stagger, hasFriendly: false, hasArmoured: false, hasMovingTarget: false, lookAt: null }, stop1 { targets: 5, appear: stagger, hasFriendly: false, hasArmoured: false, hasMovingTarget: true, lookAt: null }, stop2 { targets: 5, appear: all, hasFriendly: true, hasArmoured: true, hasMovingTarget: false, lookAt: null }
+>
+> This is a quick example please feel free to adapt the names, correct the syntax, come with better ideas, etc
+>
+> THe stop at this point are not important they just need to follow the line.
+>
+> On the tweakpane add alse the speed and easing of the camera movement to the next stop
+>
+> (SVG: `M0.658893 334C-2.94111 92.8 54.9837 11.1667 138.65 0.5H277.15C416.149 48.9448 434.448 113.681 428.65 334`, viewBox 431×335.)
+
+### Prompt 2
+
+> when you hit a no-shoot this target just go away
+
+### Prompt 3
+
+> No the time doesn't stop when the camera moves
+
+(Answer to "should the Timer pause during Travel?": no, it keeps running.)
+
+## Results time left and Blender blockout boxes — 2026-10-25 22:30
+
+### Prompt 1
+
+> small details:
+>
+> 1) First in our last screen please show the remaining time too
+> 2) My plan is to create a 3D model world on blender, to have the exact measure let's block it first, I want you wrap the curve in a serie of boxes with back face on (no front face) I want a export button so I can export all the boxes and in blender have the perfect size of what to model (the button should go on the tweakpanel)
+
+### Prompt 2
+
+> Uncaught SyntaxError: The requested module '/src/ui/format.ts?t=1792961184107' does not provide an export named 'formatAccuracy' (at LevelSelect.vue:4:10)
