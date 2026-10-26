@@ -171,6 +171,7 @@ export const createGame = (
     level,
     rail,
     getCameraProgress: railCamera.getProgress,
+    getCameraLook: railCamera.getLook,
     refreshWorld: () => {
       rail.setPoints(level.rail.points)
       world.placeSectionsOnRail()

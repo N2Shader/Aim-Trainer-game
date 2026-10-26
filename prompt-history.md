@@ -272,3 +272,36 @@
 ### Prompt 2
 
 > /verify
+
+### Prompt 3
+
+> Should we update our level JSON? to accept difficulty?
+> src/levels/Difficulty.ts:45: a Level JSON without difficulties would crash when a Round starts. The JSON is cast rather than type-checked, so only the schema and Levels.test catch this. Both do today.
+
+## World design: rounded U rail, 3 blockout boxes, Section Look — 2026-10-26 10:00
+
+### Prompt 1
+
+> Let's continue designing the world.
+>
+> 1) let's make bigger the hallway, the P1 and the P11 should be 25 on Z axis
+>
+> 2) the idea is that make a and inverter U, right now in the middle it look a little flicker, a little no quite smooth or right, the curve is taking maybe to many steps, I think the P6 is the problem, try reducing points when possible
+>
+> 3) Why so many cameras? this is just for debugging?
+>
+> 4) Why so many boxes?? I think only 3 would be enough two on the sides and one going on the curvature
+>
+> 5) The height of the boxes should be 11
+>
+> 6) What is the best way to define and paste lookAt points? can it be a button to copy look at point? I want that followint the scrup mode I should turn from sides adding this to new stops.
+
+### Prompt 2
+
+> set the startPadding to 14
+>
+> Can we make the curve points P3 and p5 a little more flat a little more like a corner like, like a round corner instead of a perfect arc
+
+### Prompt 3
+
+> Perfect let's implement your recommendation of the lookAt?

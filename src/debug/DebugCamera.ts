@@ -1,13 +1,17 @@
 // #debug view modes:
 // - play: the Round runs and the Camera rail moves the camera, as in the game.
-// - scrub: the Round is paused; the mouse wheel moves the camera along the rail.
+// - scrub: the Round is paused; the mouse wheel moves the camera along the rail
+//   and dragging turns the view (the look a Section can copy).
 // - orbit: the Round is paused; an orbit camera looks at the whole course and
 //   draws the gameplay camera's frustum.
 
 import { CameraHelper, PerspectiveCamera } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createRailCamera } from '../core/RailCamera'
+import { ForwardLook, getSectionLook } from '../core/SectionLook'
 import type { GameDebugAccess } from '../core/types'
+import type { LookAtConfig } from '../levels/types'
+import { createScrubLookDrag } from './ScrubLookDrag'
 
 export type DebugViewMode = 'play' | 'scrub' | 'orbit'
 
@@ -22,18 +26,24 @@ const OrbitStartDistance = 45
 const MaxFrameSeconds = 0.1
 /** Sections closer than this ahead of the scrub position don't count as the next stop. */
 const NextStopMargin = 0.001
+/** Look limits, as in the Level schema. */
+export const MaxLookYaw = 180
+export const MaxLookPitch = 60
 
-/** Bound to the panel. `progress` is the scrub position on the rail, 0..1. */
+/** Bound to the panel. `progress` is the scrub position on the rail, 0..1; `look` the scrub view's turn. */
 export interface DebugViewParams {
   mode: DebugViewMode
   progress: number
+  look: LookAtConfig
 }
 
 export interface DebugCamera {
   params: DebugViewParams
   setMode: (mode: DebugViewMode) => void
   setScrubProgress: (progress: number) => void
-  /** Glides from the scrub position to the next Section with the live travel speed and easing. */
+  /** Turns the scrub view to `look` (clamped to the schema's limits). */
+  setScrubLook: (look: Readonly<LookAtConfig>) => void
+  /** Glides from the scrub position to the next Section with the live travel speed and easing, turning to its look. */
   previewNextMove: () => void
   /** Re-applies the mode after a world edit (rail points, a Section's `at`). */
   refresh: () => void
@@ -41,11 +51,14 @@ export interface DebugCamera {
 }
 
 const clampProgress = (progress: number) => Math.min(1, Math.max(0, progress))
+const clampMagnitude = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value))
+/** Wraps a yaw into -180..180, so turning past behind keeps going. */
+const wrapYaw = (yaw: number) => yaw - 360 * Math.round(yaw / 360)
 
-/** `onParamsChange` runs when the mode or scrub position changes from outside the panel. */
+/** `onParamsChange` runs when the mode, scrub position or scrub look changes from outside the panel. */
 export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () => void): DebugCamera => {
   const { canvas, camera, rail, level, scene } = access
-  const params: DebugViewParams = { mode: 'play', progress: access.getCameraProgress() }
+  const params: DebugViewParams = { mode: 'play', progress: access.getCameraProgress(), look: { ...access.getCameraLook() } }
   let activeMode: DebugViewMode = 'play'
   /** Moves the gameplay camera while the Round is paused. Replaced on mode change, which cancels a preview. */
   let scrubCamera = createRailCamera(camera, rail, level.travel)
@@ -66,7 +79,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
     frustumHelper.visible = isOrbit
     access.setRenderCamera(isOrbit ? orbitCamera : null)
     access.setPaused(activeMode !== 'play')
-    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress)
+    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
     // Puts the gameplay camera back where the Round has it.
     if (activeMode === 'play') access.refreshWorld()
   }
@@ -75,7 +88,10 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
     // The panel writes `params.mode` before calling this, so `activeMode` is the one to compare.
     params.mode = mode
     if (mode === activeMode) return
-    if (activeMode === 'play') params.progress = access.getCameraProgress()
+    if (activeMode === 'play') {
+      params.progress = access.getCameraProgress()
+      Object.assign(params.look, access.getCameraLook())
+    }
     activeMode = mode
     scrubCamera = createRailCamera(camera, rail, level.travel)
     applyMode()
@@ -85,7 +101,19 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   const setScrubProgress = (progress: number) => {
     if (scrubCamera.isTraveling()) return
     params.progress = clampProgress(progress)
-    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress)
+    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
+  }
+
+  const setScrubLook = (look: Readonly<LookAtConfig>) => {
+    if (scrubCamera.isTraveling()) return
+    params.look.yaw = clampMagnitude(wrapYaw(look.yaw), MaxLookYaw)
+    params.look.pitch = clampMagnitude(look.pitch, MaxLookPitch)
+    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
+  }
+
+  const turnScrubLook = (yawDelta: number, pitchDelta: number) => {
+    setScrubLook({ yaw: params.look.yaw + yawDelta, pitch: params.look.pitch + pitchDelta })
+    onParamsChange()
   }
 
   const handleWheel = (event: WheelEvent) => {
@@ -96,14 +124,21 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
     onParamsChange()
   }
 
-  const findNextStop = (progress: number) =>
-    Math.min(1, ...level.sections.map(({ at }) => at).filter((at) => at > progress + NextStopMargin))
+  /** The next Section's stop and look ahead of `progress`; past the last one, the rail end looking forward. */
+  const findNextStop = (progress: number) => {
+    // Sorted because a debug edit of `at` can put Sections out of rail order.
+    const nextSection = level.sections
+      .filter(({ at }) => at > progress + NextStopMargin)
+      .sort((first, second) => first.at - second.at)[0]
+    return nextSection ? { at: nextSection.at, look: getSectionLook(nextSection) } : { at: 1, look: ForwardLook }
+  }
 
   const previewNextMove = () => {
     setMode('scrub')
     if (scrubCamera.isTraveling()) return
-    scrubCamera.placeAt(params.progress)
-    scrubCamera.travelTo(findNextStop(params.progress), () => {})
+    scrubCamera.placeAt(params.progress, params.look)
+    const nextStop = findNextStop(params.progress)
+    scrubCamera.travelTo(nextStop.at, nextStop.look, () => {})
   }
 
   const syncOrbitAspect = () => {
@@ -124,6 +159,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
     if (scrubCamera.isTraveling()) {
       scrubCamera.update(frameSeconds)
       params.progress = scrubCamera.getProgress()
+      Object.assign(params.look, scrubCamera.getLook())
       onParamsChange()
     }
     frameId = requestAnimationFrame(runFrame)
@@ -136,6 +172,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   const dispose = () => {
     cancelAnimationFrame(frameId)
     canvas.removeEventListener('wheel', handleWheel)
+    disposeLookDrag()
     orbitControls.dispose()
     scene.remove(frustumHelper)
     frustumHelper.dispose()
@@ -144,7 +181,8 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   }
 
   canvas.addEventListener('wheel', handleWheel, { passive: false })
+  const disposeLookDrag = createScrubLookDrag(canvas, () => activeMode === 'scrub' && !scrubCamera.isTraveling(), turnScrubLook)
   frameId = requestAnimationFrame(runFrame)
 
-  return { params, setMode, setScrubProgress, previewNextMove, refresh, dispose }
+  return { params, setMode, setScrubProgress, setScrubLook, previewNextMove, refresh, dispose }
 }

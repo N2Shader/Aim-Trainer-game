@@ -45,6 +45,10 @@ _Avoid_: Transition, cutscene
 One stop on the Camera rail with its own fixed set of Targets and one fixed, authored camera view that shows all of them. The camera waits there until every Target in it is Cleared, then moves to the next Section. A Level is a sequence of Sections.
 _Avoid_: Station, wave, room, checkpoint, stop (say Section; where it sits on the rail is its `at`)
 
+**Look**:
+Where a Section's view points: turned left or right from the Camera rail's direction of travel (yaw) and tilted up or down (pitch). The yaw turns the Section's walls and Targets with the view. It is authored per Section (`lookAt`); the player never changes it. During Travel it blends into the next Section's Look.
+_Avoid_: Camera angle, rotation, lookAt point
+
 ### Targets
 
 **Target**:

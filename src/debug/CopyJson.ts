@@ -7,14 +7,15 @@ const NumberArrayPattern = /\[\s*(-?[\d.]+(?:,\s*-?[\d.]+)*)\s*\]/g
 const roundNumbers = (_key: string, value: unknown) =>
   typeof value === 'number' ? Math.round(value * DecimalFactor) / DecimalFactor : value
 
-/** `"key": value` as indented JSON, numbers rounded to 2 decimals and number arrays kept on one line. */
-export const formatJsonProperty = (key: string, value: unknown) => {
-  const json = JSON.stringify(value, roundNumbers, 2).replace(
+/** `value` as indented JSON, numbers rounded to 2 decimals and number arrays kept on one line. */
+export const formatJsonValue = (value: unknown) =>
+  JSON.stringify(value, roundNumbers, 2).replace(
     NumberArrayPattern,
     (_match, numbers: string) => `[${numbers.split(/,\s*/).join(', ')}]`,
   )
-  return `${JSON.stringify(key)}: ${json}`
-}
+
+/** `"key": value`, formatted as `formatJsonValue`. */
+export const formatJsonProperty = (key: string, value: unknown) => `${JSON.stringify(key)}: ${formatJsonValue(value)}`
 
 /** Copies to the clipboard and logs it too, so it's never lost. Resolves false if the clipboard refused. */
 export const copyTextToClipboard = async (text: string) => {

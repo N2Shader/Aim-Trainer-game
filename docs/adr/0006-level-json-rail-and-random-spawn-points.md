@@ -24,3 +24,4 @@ We chose JSON over TypeScript configs so the user can author Levels, and paste v
 - The Timer keeps running during Travel (user's decision), and the Machine gun doesn't fire during it. Travel time therefore counts against the Round, so ticket 08's Round length has to allow for it.
 - `Levels.test.ts` checks that every wall stays at least 1 m from the rail and that `all` Sections have a Spawn point for every Target. Rail edits must keep it passing.
 - The `#debug` tools (tweakpane) load only on the dev server, so they never reach the Poki build.
+- The reserved `lookAt` is now settled by ADR 0007: a Section's Look is a yaw and pitch from the rail, and the yaw turns the whole Section.

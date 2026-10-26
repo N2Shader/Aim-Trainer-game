@@ -3,22 +3,23 @@
 // src/levels/<level>.json. Edits apply live to the loaded Level.
 
 import { Pane } from 'tweakpane'
-import type { FolderApi } from 'tweakpane'
 import { EasingNames } from '../core/Easing'
 import type { GameDebugAccess } from '../core/types'
+import type { LookAtConfig, SectionConfig } from '../levels/types'
 import { exportBlockoutGlb } from './BlockoutExport'
-import { copyTextToClipboard, formatJsonProperty } from './CopyJson'
+import { addCopyButton } from './CopyButton'
+import { formatJsonProperty, formatJsonValue } from './CopyJson'
 import type { DebugCamera, DebugViewMode } from './DebugCamera'
+import { addLookBindings, addSectionsFolder, toLookAtJson } from './DebugSectionsFolder'
 import type { RailBlockout } from './RailBlockout'
 import type { RailHelper } from './RailHelper'
 
 const ViewModeOptions: Readonly<Record<string, DebugViewMode>> = {
   Play: 'play',
-  'Scrub (mouse wheel)': 'scrub',
+  'Scrub (wheel: move, drag: turn)': 'scrub',
   Orbit: 'orbit',
 }
 const EasingOptions = Object.fromEntries(EasingNames.map((name) => [name, name]))
-const CopiedLabelSeconds = 1.2
 const PointStep = 0.1
 
 export interface DebugPanelParts {
@@ -30,18 +31,18 @@ export interface DebugPanelParts {
   applyWorldEdits: () => void
 }
 
-/** A button that copies `getText()` and says so on itself for a moment. */
-const addCopyButton = (folder: FolderApi, title: string, getText: () => string) => {
-  const button = folder.addButton({ title })
-  button.on('click', () => {
-    void copyTextToClipboard(getText()).then((isCopied) => {
-      button.title = isCopied ? 'Copied ✓' : 'Clipboard blocked: see console'
-      window.setTimeout(() => {
-        button.title = title
-      }, CopiedLabelSeconds * 1000)
-    })
-  })
-}
+/** A Section at the Scrub view, to paste into `sections` in rail order. Its Targets and walls are placeholders to edit. */
+const createSectionTemplate = (at: number, look: Readonly<LookAtConfig>): SectionConfig => ({
+  at,
+  appear: 'stagger',
+  targets: { standard: 3 },
+  lookAt: toLookAtJson(look),
+  walls: [
+    { x: -3.1, distance: 7, width: 3, height: 1.2 },
+    { x: 3.1, distance: 7, width: 3, height: 1.2 },
+    { x: 0, distance: 11, width: 4.5, height: 2.6 },
+  ],
+})
 
 const addViewFolder = (pane: Pane, { debugCamera, railHelper }: DebugPanelParts) => {
   const folder = pane.addFolder({ title: 'View' })
@@ -52,8 +53,13 @@ const addViewFolder = (pane: Pane, { debugCamera, railHelper }: DebugPanelParts)
   folder
     .addBinding(debugCamera.params, 'progress', { label: 'rail progress', min: 0, max: 1, step: 0.001 })
     .on('change', ({ value }) => debugCamera.setScrubProgress(value))
+  addLookBindings(folder, debugCamera.params.look, () => debugCamera.setScrubLook(debugCamera.params.look))
   folder.addBinding(viewParams, 'showRail', { label: 'show rail' }).on('change', ({ value }) => railHelper.setVisible(value))
   addCopyButton(folder, 'Copy "at" of this position', () => formatJsonProperty('at', debugCamera.params.progress))
+  addCopyButton(folder, 'Copy "lookAt" of this view', () => formatJsonProperty('lookAt', toLookAtJson(debugCamera.params.look)))
+  addCopyButton(folder, 'Copy new Section here', () =>
+    formatJsonValue(createSectionTemplate(debugCamera.params.progress, debugCamera.params.look)),
+  )
 }
 
 const addTravelFolder = (pane: Pane, { access, debugCamera }: DebugPanelParts) => {
@@ -82,17 +88,6 @@ const addRailFolder = (pane: Pane, { access, applyWorldEdits }: DebugPanelParts)
   })
 }
 
-const addSectionsFolder = (pane: Pane, { access, applyWorldEdits }: DebugPanelParts) => {
-  const { sections } = access.level
-  const folder = pane.addFolder({ title: 'Sections', expanded: false })
-  sections.forEach((section, index) => {
-    folder
-      .addBinding(section, 'at', { label: `Section ${index + 1} at`, min: 0, max: 1, step: 0.001 })
-      .on('change', applyWorldEdits)
-  })
-  addCopyButton(folder, 'Copy sections', () => formatJsonProperty('sections', sections))
-}
-
 const addBlockoutFolder = (pane: Pane, { access, railBlockout }: DebugPanelParts) => {
   const { params } = railBlockout
   const folder = pane.addFolder({ title: 'Blockout (boxes for Blender)', expanded: false })
@@ -100,10 +95,10 @@ const addBlockoutFolder = (pane: Pane, { access, railBlockout }: DebugPanelParts
   folder
     .addBinding(viewParams, 'showBlockout', { label: 'show boxes' })
     .on('change', ({ value }) => railBlockout.setVisible(value))
-  folder.addBinding(params, 'boxCount', { label: 'boxes', min: 1, max: 60, step: 1 })
-  folder.addBinding(params, 'width', { label: 'width (m)', min: 1, max: 60, step: 0.5 })
+  folder.addBinding(params, 'splitPoints', { label: 'split at points (P#)' })
+  folder.addBinding(params, 'width', { label: 'hallway width (m)', min: 1, max: 60, step: 0.5 })
   folder.addBinding(params, 'height', { label: 'height (m)', min: 1, max: 30, step: 0.5 })
-  folder.addBinding(params, 'overlap', { label: 'overlap (m)', min: 0, max: 10, step: 0.1 })
+  folder.addBinding(params, 'overlap', { label: 'overlap (m)', min: 0, max: 40, step: 0.5 })
   folder.addBinding(params, 'startPadding', { label: 'start padding (m)', min: 0, max: 30, step: 0.5 })
   folder.addBinding(params, 'endPadding', { label: 'end padding (m)', min: 0, max: 30, step: 0.5 })
   folder.on('change', railBlockout.refresh)

@@ -1,5 +1,5 @@
 import type { Camera, PerspectiveCamera, Scene } from 'three'
-import type { DifficultyId, LevelConfig } from '../levels/types'
+import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
 import type { Rail } from './Rail'
 
@@ -66,7 +66,9 @@ export interface GameDebugAccess {
   rail: Rail
   /** Rail progress (0..1) of the gameplay camera, per the Round. */
   getCameraProgress: () => number
-  /** Re-reads `level.rail.points` and each Section's `at`, re-places the Sections and puts the camera back at its stop. */
+  /** The gameplay camera's look (yaw and pitch from the direction of travel), per the Round. */
+  getCameraLook: () => Readonly<LookAtConfig>
+  /** Re-reads `level.rail.points` and each Section's `at` and look, re-places the Sections and puts the camera back at its stop. */
   refreshWorld: () => void
   /** Renders from another camera; null goes back to the gameplay camera. */
   setRenderCamera: (camera: Camera | null) => void

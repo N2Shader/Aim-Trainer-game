@@ -4,6 +4,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { createRail } from '../core/Rail'
+import { getSectionLook, turnByYaw } from '../core/SectionLook'
 import { getSpawnPointsForWalls, WallDepth } from '../core/SpawnPoints'
 import { getSpawnPointSpacing } from '../core/TargetTypes'
 import { Difficulties } from './Difficulty'
@@ -18,7 +19,8 @@ const RailSampleCount = 1000
 const getRailClearance = (level: LevelConfig, section: SectionConfig, wall: WallConfig) => {
   const rail = createRail(level.rail.points)
   const stop = rail.getPointAt(section.at, new Vector3())
-  const ahead = rail.getForwardAt(section.at, new Vector3())
+  // Walls are in the Section's frame, which its look's yaw turns.
+  const ahead = turnByYaw(rail.getForwardAt(section.at, new Vector3()), getSectionLook(section).yaw)
   const right = new Vector3(-ahead.z, 0, ahead.x)
   const offset = new Vector3()
   let clearance = Infinity

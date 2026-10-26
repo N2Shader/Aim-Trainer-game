@@ -85,6 +85,14 @@ export interface WallConfig {
 /** `stagger`: one Target every `staggerInterval` seconds. `all`: every Target at once. */
 export type AppearMode = 'stagger' | 'all'
 
+/** A Section's look: how far its view turns from the direction of travel, in degrees (ADR 0007). */
+export interface LookAtConfig {
+  /** Turn left or right; positive turns right. -180..180. */
+  yaw: number
+  /** Tilt up or down; positive looks up. -60..60. */
+  pitch: number
+}
+
 /** One stop on the Camera rail with a fixed set of Targets (ADR 0005). */
 export interface SectionConfig {
   /** Where the camera stops: rail progress by distance, 0 (start) to 1 (end). */
@@ -92,8 +100,8 @@ export interface SectionConfig {
   appear: AppearMode
   /** How many Targets of each type, by Target type id. They emerge in a random order. */
   targets: Record<string, number>
-  /** Reserved for a point the camera looks at. Only null is supported: look forward along the rail. */
-  lookAt: null
+  /** The Section's look. The yaw turns the whole Section (walls and Targets) with the view; null looks forward along the rail. */
+  lookAt: LookAtConfig | null
   walls: WallConfig[]
 }
 

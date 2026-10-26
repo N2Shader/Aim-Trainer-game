@@ -393,8 +393,15 @@
           }
         },
         "lookAt": {
-          "type": "null",
-          "description": "Reserved for a point the camera looks at. Only null is supported: look forward along the rail."
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/lookAt"
+            }
+          ],
+          "description": "The Section's look, turned from the direction of travel. The yaw turns the whole Section (walls and Targets) with the view. null: look forward along the rail."
         },
         "walls": {
           "type": "array",
@@ -402,6 +409,28 @@
             "$ref": "#/definitions/wall"
           },
           "description": "Placeholder walls in this Section's frame. Keep them clear of the Camera rail."
+        }
+      }
+    },
+    "lookAt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "yaw",
+        "pitch"
+      ],
+      "properties": {
+        "yaw": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Degrees to turn from the direction of travel. Positive turns right."
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -60,
+          "maximum": 60,
+          "description": "Degrees to tilt the view. Positive looks up. Only the camera tilts; walls stay upright."
         }
       }
     },

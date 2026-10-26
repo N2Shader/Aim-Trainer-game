@@ -6,6 +6,7 @@ import type { LevelConfig } from '../levels/types'
 import type { RailCamera } from './RailCamera'
 import { createSection } from './Section'
 import type { Section, SectionTargetSpec, ShotOutcome } from './Section'
+import { ForwardLook, getSectionLook } from './SectionLook'
 import type { TargetSpawner } from './TargetSpawner'
 import { createSectionTargetSpecs } from './TargetTypes'
 import type { World } from './World'
@@ -29,7 +30,7 @@ export interface Round {
   isInSection: () => boolean
   /** True once the last Section is Cleared and the camera is at the end of the rail. */
   isFinished: () => boolean
-  /** Puts the camera back at the current Section's stop, e.g. after a debug edit of the rail. */
+  /** Puts the camera back at the current Section's stop and look, e.g. after a debug edit of the rail. */
   placeCameraAtSection: () => void
 }
 
@@ -80,10 +81,11 @@ export const createRound = (options: RoundOptions): Round => {
     const nextIndex = sectionIndex + 1
     const nextSection = level.sections[nextIndex]
     if (nextSection) {
-      railCamera.travelTo(nextSection.at, () => startSection(nextIndex))
+      railCamera.travelTo(nextSection.at, getSectionLook(nextSection), () => startSection(nextIndex))
       return
     }
-    railCamera.travelTo(1, () => {
+    // The view turns back to the direction of travel on the way to the rail end.
+    railCamera.travelTo(1, ForwardLook, () => {
       phase = 'finished'
     })
   }
@@ -98,7 +100,8 @@ export const createRound = (options: RoundOptions): Round => {
   const registerShot = (sectionTargetIndex: number) => section?.registerShot(sectionTargetIndex) ?? null
 
   const placeCameraAtSection = () => {
-    if (phase === 'section') railCamera.placeAt(level.sections[sectionIndex]?.at ?? 0)
+    const sectionConfig = level.sections[sectionIndex]
+    if (phase === 'section' && sectionConfig) railCamera.placeAt(sectionConfig.at, getSectionLook(sectionConfig))
   }
 
   startSection(0)

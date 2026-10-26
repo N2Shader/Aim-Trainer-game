@@ -5,7 +5,7 @@
 
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import type { BlockoutBox } from './RailBlockout'
+import type { BlockoutBox } from './BlockoutBoxes'
 
 const ExportColor = 0x7c4dff
 const DecimalFactor = 1000
