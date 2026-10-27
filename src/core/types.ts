@@ -3,7 +3,8 @@ import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
 import type { Rail } from './Rail'
 
-export type GameStatus = 'idle' | 'running' | 'ended'
+/** 'ready' waits for the player's first press; 'paused' for a press after the mouse left pointer lock (ADR 0008). */
+export type GameStatus = 'ready' | 'running' | 'paused' | 'ended'
 
 export interface ScoreSnapshot {
   score: number
@@ -15,6 +16,8 @@ export interface GameState extends ScoreSnapshot {
   status: GameStatus
   /** Seconds remaining in the round. */
   timeLeft: number
+  /** The mouse turns the camera and the crosshair is the screen centre (ADR 0008). */
+  isPointerLocked: boolean
 }
 
 export interface GameResults extends ScoreSnapshot {
@@ -72,7 +75,7 @@ export interface GameDebugAccess {
   refreshWorld: () => void
   /** Renders from another camera; null goes back to the gameplay camera. */
   setRenderCamera: (camera: Camera | null) => void
-  /** Freezes the Round (Timer, emergence, firing) while a debug camera is in use. */
+  /** Freezes the Round (Timer, emergence, firing) and releases pointer lock while a debug camera is in use. */
   setPaused: (isPaused: boolean) => void
 }
 
@@ -91,7 +94,6 @@ export interface SpikeTouchAccess {
 export interface Game {
   events: EventBus<GameEvents>
   getState: () => GameState
-  start: () => void
   dispose: () => void
   debug: GameDebugAccess
   /** SPIKE(01) */

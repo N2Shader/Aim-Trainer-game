@@ -30,7 +30,6 @@ The full game, submitted to Poki:
 - Gamepad or keyboard aiming.
 - Localization (English only, minimal text).
 - Any ads or analytics other than Poki's.
-- Manual pause.
 - Accessibility options beyond Reduced motion and Aim assist (no Target size, Game speed or High contrast in v1).
 
 ## Platform
@@ -47,13 +46,14 @@ The full game, submitted to Poki:
 ### Rounds and flow
 
 - **Timer:** a Round counts down from the Level's time limit (60 s today) and ends at zero.
-- **First Round:** a first-time player (no save data) skips level select and goes straight into Level 1 on Easy.
+- **Opening:** the game always opens straight into a Round, never on level select (Poki: get into play fast). A first-time player (no save data) gets Level 1 on Easy; a returning player gets the Level and Difficulty they last played.
+- **Ready:** a Round waits for the player's first press ("Click or tap when ready to begin"), and that press never fires (ADR 0008).
 - **Results:** shows Score, Accuracy and Best score, and offers:
   - Retry (same Level and Difficulty)
   - Try Harder (next Difficulty; hidden on Hard)
   - Levels (level select)
 - **Ads:** a Poki `commercialBreak` may run before the next Round.
-- **Pause:** auto-pause only, when the tab is hidden or an ad plays. Options are reachable from menus only.
+- **Pause:** with a mouse, leaving pointer lock (Esc or a tab switch) pauses the Round until the next press (ADR 0008). It also pauses when the tab is hidden or an ad plays. Options are reachable from menus only.
 
 ### Weapon
 
@@ -64,7 +64,7 @@ The full game, submitted to Poki:
 
 - **Spawning:** Targets emerge from Spawn points on the Level's walls and stay until Cleared. They never disappear on their own; there is no Lifetime (ADR 0005).
 - **Sections:** a Level is a sequence of Sections along the Camera rail, each with a fixed set of Targets. All Targets in a Section must be Cleared before the camera moves to the next Section. This gate is the point of the game.
-- **Camera:** a rail shooter, not a roller-coaster shooter. Each Section has one fixed, authored view that shows all its Targets. The player never moves or turns the view, only the crosshair. The camera moves to the next Section only when the current one is Cleared.
+- **Camera:** a rail shooter, not a roller-coaster shooter. Each Section has one authored view (its Look) that shows all its Targets, and the rail turns the camera to face it on arrival. The player never moves the camera. With a mouse they turn the view freely under pointer lock (up to 45° to either side of the Look) and shoot at the screen centre; on touch the view stays fixed and they aim under the finger (ADR 0008). The camera moves to the next Section only when the current one is Cleared.
 - **Goal:** Clear every Section before the Timer runs out. If the Timer runs out mid-Section, the Round ends there.
 - **Resistance:** the number of Hits a Target takes before it's Cleared, set per Target type and tuned against the fire rate.
 - **Types:** Standard, Moving, Bonus, Armored, No-shoot. Only the Moving type moves. Types always differ by shape and colour together.

@@ -22,6 +22,10 @@ _Avoid_: Mode, tier, Normal (say Medium)
 One timed play-through of a Level at a Difficulty, from start to Results.
 _Avoid_: Match, game, session, run
 
+**Paused**:
+A Round on hold after the mouse leaves pointer lock (Esc or a tab switch): the Timer, Emergence and Travel stop until the player presses again (ADR 0008). Before the first press, a Round waits as "ready", which isn't Paused.
+_Avoid_: Stopped, frozen
+
 **Timer**:
 The countdown of a Round, from the Level's time limit to zero. The Round ends when it reaches zero.
 _Avoid_: Clock, temporizador, time left (that's the Timer's current value)
@@ -34,11 +38,11 @@ The summary shown when a Round ends: score, time left on the Timer, accuracy and
 _Avoid_: Game over, end screen
 
 **Camera rail**:
-The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player can't move or turn the view, only aim.
+The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player never moves the camera. With a mouse they turn the view freely at a Section, up to 45° to either side of its Look (ADR 0008); on touch they only aim.
 _Avoid_: Track, spline (implementation term), roller coaster
 
 **Travel**:
-The camera's glide along the Camera rail from a Cleared Section to the next one, at the Level's travel speed and easing. The Timer keeps running during Travel; the Machine gun doesn't fire.
+The camera's glide along the Camera rail from a Cleared Section to the next one, at the Level's travel speed and easing. The Timer keeps running during Travel; the Machine gun doesn't fire. With a mouse, the player can still look around.
 _Avoid_: Transition, cutscene
 
 **Section**:
@@ -46,7 +50,7 @@ One stop on the Camera rail with its own fixed set of Targets and one fixed, aut
 _Avoid_: Station, wave, room, checkpoint, stop (say Section; where it sits on the rail is its `at`)
 
 **Look**:
-Where a Section's view points: turned left or right from the Camera rail's direction of travel (yaw) and tilted up or down (pitch). The yaw turns the Section's walls and Targets with the view. It is authored per Section (`lookAt`); the player never changes it. During Travel it blends into the next Section's Look.
+Where a Section's view points: turned left or right from the Camera rail's direction of travel (yaw) and tilted up or down (pitch). The yaw turns the Section's walls and Targets with the view. It is authored per Section (`lookAt`), and the camera arrives at a Section facing it. With a mouse the player can look around, during Travel too, on top of the Look (ADR 0008). During Travel the Look blends into the next Section's.
 _Avoid_: Camera angle, rotation, lookAt point
 
 ### Targets

@@ -305,3 +305,29 @@
 ### Prompt 3
 
 > Perfect let's implement your recommendation of the lookAt?
+
+## Start straight into the game, pointer lock free look and pause — 2026-10-26 20:27
+
+### Prompt 1
+
+> I think we got fundamentally 2 things to improve here.
+>
+> 1) according to poki recomendation the game should start directly into the game, not on the lvl selector. Can you please make it so start with the game itself (I think there is a ticket assoiated with this please double check)
+>
+> 2) The game feels not quite right I think we need to add the pointerLocks controls API (you can use it from threejs) so the center is where we shoot. now important, at the begining of the game we show a initial message something like: "Click/tab when ready to begin" then if the user press esc and exit the pointerLock mode we show a different message "paused" or similar. The text is at the center of the screen and with a bg overlay (both messages) kind of like a modal but without the card
+
+Answers: Full PointerLockControls (free look, overrides rule 4); always open into the game; build the whole ticket 04.
+
+### Prompt 2
+
+> one last thing, when we end a section and the rails move to the next section. we should animate the camera to move to the center, this should be fast like 0.3s with a easeOut probably with gsap. but if we get rid of the last target AND the aim is looking down we start the whole transition to the next section looking down
+
+### Prompt 3
+
+> you know what it doesn't feel natural, can we not block the pointerlook while the rail is movin to the next section? (do block the shooting, the user shouldn't be able to shoot when moving)
+
+## Pointer lock side limit — 2026-10-27
+
+### Prompt 1
+
+> Cn we constrain the movements of the pointerLock? Currently (and is the default) if I move all the way up it reach a limit, can we do the same but for the sides?

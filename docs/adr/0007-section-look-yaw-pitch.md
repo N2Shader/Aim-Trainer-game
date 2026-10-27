@@ -15,3 +15,4 @@ The `#debug` Scrub view sets looks: drag on the canvas to turn, then copy `lookA
 - The player still never turns the view. The look is authored per Section, and only Travel changes it (game rule 4).
 - `Levels.test.ts` measures wall clearance in the turned Section frame.
 - The look is a Section setting, so a Difficulty never changes it.
+- Amended by ADR 0008: with a mouse, the player turns the view freely at a Section. The camera arrives facing the Look, and Travel blends from wherever the player was looking.

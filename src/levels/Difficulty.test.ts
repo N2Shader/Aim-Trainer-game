@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveLevelConfig } from './Difficulty'
+import { getNextDifficultyId, resolveLevelConfig } from './Difficulty'
 import { Level1 } from './level1'
 import type { DifficultyOverrides, LevelConfig } from './types'
 
@@ -61,5 +61,16 @@ describe('Difficulty', () => {
     expect(level.weapon.fireRate).toBe(10)
     expect(level.targetTypes.noShoot).toEqual(Level1.targetTypes.noShoot)
     expect(resolveLevelConfig(level, 'easy').staggerInterval).toBe(0.7)
+  })
+})
+
+describe('Try Harder', () => {
+  it('goes from Easy to Medium and from Medium to Hard', () => {
+    expect(getNextDifficultyId('easy')).toBe('medium')
+    expect(getNextDifficultyId('medium')).toBe('hard')
+  })
+
+  it('has nothing harder than Hard', () => {
+    expect(getNextDifficultyId('hard')).toBeNull()
   })
 })

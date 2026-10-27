@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { GameResults } from '../core/types'
-import { getDifficultyNameById } from '../levels/Difficulty'
+import { getDifficultyNameById, getNextDifficultyId } from '../levels/Difficulty'
 import { formatAccuracy, formatTimeLeft } from './format'
 
-defineProps<{
+const props = defineProps<{
   results: GameResults
   bestScore: number
   isNewBest: boolean
 }>()
 
-const emit = defineEmits<{ restart: []; back: [] }>()
+const emit = defineEmits<{ restart: []; tryHarder: []; back: [] }>()
+
+const nextDifficultyId = computed(() => getNextDifficultyId(props.results.difficultyId))
 </script>
 
 <template>
@@ -20,7 +23,10 @@ const emit = defineEmits<{ restart: []; back: [] }>()
     <p>Time left: {{ formatTimeLeft(results.timeLeft) }}</p>
     <p>Accuracy: {{ formatAccuracy(results.accuracy) }} ({{ results.hits }}/{{ results.shots }})</p>
     <p>Best: {{ bestScore }}</p>
-    <button type="button" @click="emit('restart')">Restart</button>
-    <button type="button" @click="emit('back')">Level select</button>
+    <button type="button" @click="emit('restart')">Retry</button>
+    <button v-if="nextDifficultyId" type="button" @click="emit('tryHarder')">
+      Try Harder ({{ getDifficultyNameById(nextDifficultyId) }})
+    </button>
+    <button type="button" @click="emit('back')">Levels</button>
   </div>
 </template>

@@ -4,6 +4,7 @@ import { useGame } from '../composables/useGame'
 import type { GameResults } from '../core/types'
 import type { DifficultyId, LevelConfig } from '../levels/types'
 import Hud from './Hud.vue'
+import PlayPrompt from './PlayPrompt.vue'
 
 const props = defineProps<{ level: LevelConfig; difficultyId: DifficultyId }>()
 const emit = defineEmits<{ finished: [results: GameResults] }>()
@@ -20,18 +21,26 @@ const { gameState, aimPosition, spikeTouch } = useGame(canvasRef, props.level, p
   emit('finished', results),
 )
 
-const crosshairStyle = computed(() =>
-  aimPosition.value ? { transform: `translate(${aimPosition.value.x}px, ${aimPosition.value.y}px)` } : undefined,
-)
+const isRunning = computed(() => gameState.value?.status === 'running')
+const isAwaitingPress = computed(() => gameState.value?.status === 'ready' || gameState.value?.status === 'paused')
+const isPointerLocked = computed(() => gameState.value?.isPointerLocked ?? false)
+
+/** Pointer-locked, the crosshair is the screen centre (ADR 0008); otherwise it follows the pointer. */
+const crosshairStyle = computed(() => {
+  if (isPointerLocked.value) return { left: '50%', top: '50%' }
+  return aimPosition.value ? { transform: `translate(${aimPosition.value.x}px, ${aimPosition.value.y}px)` } : undefined
+})
+const isCrosshairShown = computed(() => isRunning.value && (isPointerLocked.value || aimPosition.value !== null))
 </script>
 
 <template>
   <!-- Layout-only CSS: full-screen canvas with HUD/crosshair overlaid. No visual styling. -->
   <div class="game-view">
-    <canvas ref="canvas" class="game-canvas" />
+    <canvas ref="canvas" class="game-canvas" :class="{ 'is-running': isRunning }" />
     <component :is="TouchSpike" v-if="TouchSpike" :spike-touch="spikeTouch" />
     <Hud v-if="gameState" class="game-hud" :state="gameState" />
-    <div v-if="aimPosition" class="crosshair" :style="crosshairStyle"><span>+</span></div>
+    <div v-if="isCrosshairShown" class="crosshair" :style="crosshairStyle"><span>+</span></div>
+    <PlayPrompt v-if="gameState && isAwaitingPress" :status="gameState.status" />
   </div>
 </template>
 
@@ -45,6 +54,8 @@ const crosshairStyle = computed(() =>
   width: 100%;
   height: 100%;
   touch-action: none;
+}
+.game-canvas.is-running {
   cursor: none;
 }
 .game-hud {

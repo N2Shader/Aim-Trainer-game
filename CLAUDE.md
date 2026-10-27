@@ -17,7 +17,7 @@ The final game will have **3 levels**, each with **difficulty options**. The cur
 1. **Mechanics come first.** Shooting feel, Targets and the Round are the product. Music, art polish, UI styling, leaderboards and everything else come second. When priorities clash, the mechanic wins, and mechanic tickets are built before presentation tickets.
 2. **One weapon only: a futuristic machine gun.** It is fully automatic: holding fire shoots continuously at the weapon's fire rate. No weapon switching, pickups or upgrades (ADR 0004).
 3. **Targets emerge from the walls and stay until Cleared.** They never despawn on their own; there is no Lifetime. All Targets in a Section must be Cleared before the camera moves to the next Section. That gate is the point of the game: the goal of a Round is to Clear every Section before the Timer runs out (ADR 0005).
-4. **The player never moves or turns the view.** This is a rail shooter, not a roller-coaster shooter. Each Section is one fixed, authored camera view with every Target on screen, and the player only moves the crosshair. The camera moves to the next Section only when the current one is Cleared.
+4. **The player never moves the camera.** This is a rail shooter, not a roller-coaster shooter. Each Section has one authored view (its Look) with every Target on screen, and the rail turns the camera to face it on arrival. With a mouse, the player turns the view freely under pointer lock (up to 45° to either side of the Look) and shoots at the screen centre; on touch the view stays fixed and they aim under the finger (ADR 0008). The camera moves to the next Section only when the current one is Cleared.
 5. **Targets have Resistance.** Resistance is the number of Hits needed to Clear a Target. An Armored Target has 3× the Resistance of a Standard Target.
 
 ## Stack (strict)
@@ -42,7 +42,7 @@ Current dependencies:
 | `eslint`, `eslint-plugin-vue`, `typescript-eslint`, `@vue/eslint-config-typescript` | linting, flat config in `eslint.config.mjs` (dev only) |
 | `tweakpane`, `@tweakpane/core` | the `#debug` panel (dev only). `@tweakpane/core` only provides tweakpane's TypeScript types. Never in the build (see Debug mode). |
 
-Audio uses the Web Audio API, glTF loading uses three.js's own `examples/jsm` modules, the rail uses three's `CatmullRomCurve3`, the debug orbit camera uses `three/addons` `OrbitControls`, and Poki SDK types are declared in `platform/poki.ts`. None of these needs a package (ADR 0003).
+Audio uses the Web Audio API, glTF loading uses three.js's own `examples/jsm` modules, the rail uses three's `CatmullRomCurve3`, mouse free look uses `three/addons` `PointerLockControls`, the debug orbit camera uses `three/addons` `OrbitControls`, and Poki SDK types are declared in `platform/poki.ts`. None of these needs a package (ADR 0003).
 
 ## Architecture
 
@@ -51,11 +51,11 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 ```
 src/
   core/            framework-agnostic game (no Vue imports)
-    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, start, dispose, debug }
+    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, dispose, debug }; renders at once, the Round runs from the first press
     Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     Rail.ts          Camera rail path: centripetal Catmull-Rom through the rail points, progress 0..1 by distance
-    RailCamera.ts    camera on the rail with the Section's Look; glides between stops with travel speed + easing, blending the Look
+    RailCamera.ts    camera on the rail with the Section's Look; glides between stops with travel speed + easing; mouse look stays free: rail look + player offset (yaw limited to ±45°), the offset at the Clear fades in 0.3 s
     SectionLook.ts   a Section's Look (ADR 0007): yaw/pitch from the direction of travel, blending
     Easing.ts        easing curves by name (Level JSON picks one)
     Round.ts         Sections in rail order: runs the current one, glides to the next when Cleared, then to the rail end
@@ -71,7 +71,9 @@ src/
     Shooter.ts       raycast from the camera through the pointer, against walls and up Targets only
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
     MuzzleFlash.ts   placeholder Shot cue: one pooled quad on the camera, shown per Shot
-    PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair) + trigger pull/release
+    PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair, or the screen centre when locked) + trigger pull/release
+    PointerLockLook.ts mouse free look: three's PointerLockControls, lock / unlock / refused callbacks (ADR 0008)
+    PlayControl.ts   Round status: ready -> running <-> paused -> ended; a press plays (mouse: locks first), unlock pauses
     Scoring.ts       score / hits / shots, accuracy
     Events.ts        tiny typed event bus
     types.ts         GameState, GameResults, GameEvents, Game, GameDebugAccess
@@ -103,8 +105,8 @@ src/
     useGame.ts       bridges core events -> Vue refs, creates/disposes the game with the component
     useStorage.ts    shared reactive save data (selected level and Difficulty, Best per Level × Difficulty, last results)
   ui/
-    LevelSelect.vue, GameView.vue (lazy), Hud.vue, Results.vue, format.ts
-  App.vue          screen flow: levelSelect -> game -> results -> (restart | levelSelect)
+    LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), Results.vue, format.ts
+  App.vue          screen flow: opens on game -> results -> (Retry | Try Harder | Levels -> levelSelect -> game)
   main.ts
 ```
 
@@ -118,9 +120,9 @@ src/
 
 ### Debug mode
 
-Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug`), then start a Level. `useGame` dynamically imports `debug/DebugTools.ts` only when `import.meta.env.DEV` is true and the hash is `#debug`. Builds replace `DEV` with `false`, so `debug/` and tweakpane stay out of the bundle. Gameplay and UI code never import `debug/` or use `game.debug`.
+Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug`); the game opens straight into a Round. `useGame` dynamically imports `debug/DebugTools.ts` only when `import.meta.env.DEV` is true and the hash is `#debug`. Builds replace `DEV` with `false`, so `debug/` and tweakpane stay out of the bundle. Gameplay and UI code never import `debug/` or use `game.debug`.
 
-- **View:** Play (the Round runs), Scrub (the Round pauses; the mouse wheel moves the camera along the rail and dragging turns the view) and Orbit (the Round pauses; free orbit camera showing the gameplay camera's frustum). The rail is drawn in yellow, its points in white and the Section stops in cyan.
+- **View:** Play (the Round runs once you click the canvas; Esc releases the pointer to use the panel), Scrub (the Round pauses; the mouse wheel moves the camera along the rail and dragging turns the view) and Orbit (the Round pauses; free orbit camera showing the gameplay camera's frustum). Scrub and Orbit release pointer lock and switch off mouse look; back in Play, the Round shows Paused until a click. The rail is drawn in yellow, its points in white and the Section stops in cyan.
 - **Blockout:** boxes that wrap the rail on the ground, rendered back faces only (purple), to block out the world before modelling it. The rail is split at the rail points listed in **split at points** (e.g. `2, 6`), and each stretch gets one box: Level 1 has two for the legs and one for the whole bend. Set the hallway width, height, overlap and start/end padding, then **Export boxes (.glb)** downloads `<levelId>-blockout.glb`: one real-size box per object (scale 1, metres), named `Blockout_01…` in rail order, with its size and rail progress range as custom properties. Import it in Blender with File → Import → glTF 2.0. These params are debug-only and not in the Level JSON.
 - **Look:** View has the Scrub look's yaw and pitch, plus **Copy "lookAt" of this view** and **Copy new Section here**: a whole Section at the Scrub position and look, with placeholder Targets and walls, to paste into `sections` in rail order. Each Section in Sections has **Set to the Scrub view**, which sets its `at` and look.
 - **Travel / Rail / Sections:** edit speed, easing, rail points and each Section's `at` and look live. Each folder's Copy button copies that part as a JSON property to paste into the Level JSON. Edits change the loaded Level in memory: they survive Retry, and a page reload resets them.
@@ -129,12 +131,12 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 
 ### This prototype (done)
 
-- Level select with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03).
+- The game opens straight into a Round: Level 1 on Easy for a first-time player, else the last played Level and Difficulty (ticket 04). Level select, with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03), is reached from Results.
 - Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 3 Sections along it. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
 - Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 21 and 22, ADR 0005 and 0006).
-- A crosshair follows the pointer. Holding fire (mouse, finger or pen) shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
+- A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.
-- 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → restart or back to level select. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
+- 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → Retry, Try Harder (next Difficulty, hidden on Hard) or Levels. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
 - localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results.
 
 ### v1 (planned)
@@ -144,7 +146,7 @@ The v1 scope, non-goals and settled rules are in `.scratch/v1/` (`spec.md` plus 
 ## Performance and load size
 
 - Keep the initial bundle minimal. Import only named exports from `three` (never `import * as THREE`). No unused libraries. Art is glTF loaded per Level within Poki's budget (≤5 MB initial, ≤8 MB total). See ADR 0002.
-- Load the game lazily. `GameView` is a `defineAsyncComponent(() => import(...))`, so three.js and `core/` are in a separate chunk that loads only when a level starts. Do not import `core/` runtime code (or `three`) from menu code. Type-only imports are fine.
+- Load the game lazily. `GameView` is a `defineAsyncComponent(() => import(...))`, so three.js and `core/` are in a separate chunk (it loads on open, since the game opens straight into a Round). Do not import `core/` runtime code (or `three`) from menu code. Type-only imports are fine.
 - The renderer pixel ratio is capped at 2. Resize is handled, and on narrow or portrait screens the FOV widens to keep the Section's width visible. The loop pauses while the tab is hidden.
 - Vite `base: './'` keeps the build relocatable for Poki hosting.
 - Check `pnpm build` output size after changes that touch dependencies or imports.

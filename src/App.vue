@@ -2,13 +2,13 @@
 import { defineAsyncComponent, ref, shallowRef } from 'vue'
 import { useStorage } from './composables/useStorage'
 import type { GameResults } from './core/types'
-import { getLevelById, Levels } from './levels'
-import { resolveLevelConfig } from './levels/Difficulty'
+import { getLevelById, getOpeningLevelId, Levels } from './levels'
+import { getNextDifficultyId, resolveLevelConfig } from './levels/Difficulty'
 import type { DifficultyId, LevelConfig } from './levels/types'
 import LevelSelect from './ui/LevelSelect.vue'
 import Results from './ui/Results.vue'
 
-// Lazy: three.js + core load only when a level starts, so the menu loads first.
+// Lazy: three.js + core are their own chunk, kept out of the menu code.
 const GameView = defineAsyncComponent(() => import('./ui/GameView.vue'))
 
 type Screen = 'levelSelect' | 'game' | 'results'
@@ -23,7 +23,7 @@ interface ActiveRound {
 const { saveData, setSelectedLevel, setSelectedDifficulty, getBestScoreByLevelAndDifficulty, recordResults } =
   useStorage()
 
-const screen = ref<Screen>('levelSelect')
+const screen = ref<Screen>('game')
 const activeRound = shallowRef<ActiveRound | null>(null)
 const lastRound = shallowRef<{ results: GameResults; isNewBest: boolean } | null>(null)
 /** Bumped on every start so restarts always remount a fresh game. */
@@ -33,6 +33,7 @@ const startRound = (levelId: string, difficultyId: DifficultyId) => {
   const level = getLevelById(levelId)
   if (!level) return
   setSelectedLevel(levelId)
+  setSelectedDifficulty(difficultyId)
   activeRound.value = { levelId, difficultyId, level: resolveLevelConfig(level, difficultyId) }
   roundId.value += 1
   screen.value = 'game'
@@ -48,6 +49,14 @@ const handleRoundFinished = (results: GameResults) => {
 const restartRound = () => {
   if (activeRound.value) startRound(activeRound.value.levelId, activeRound.value.difficultyId)
 }
+
+const startRoundOnNextDifficulty = () => {
+  const nextDifficultyId = activeRound.value && getNextDifficultyId(activeRound.value.difficultyId)
+  if (activeRound.value && nextDifficultyId) startRound(activeRound.value.levelId, nextDifficultyId)
+}
+
+// Poki: get into play fast, so the game opens straight into a Round, never on level select.
+startRound(getOpeningLevelId(saveData.value.selectedLevelId), saveData.value.selectedDifficultyId)
 </script>
 
 <template>
@@ -74,6 +83,7 @@ const restartRound = () => {
     :best-score="getBestScoreByLevelAndDifficulty(lastRound.results.levelId, lastRound.results.difficultyId)"
     :is-new-best="lastRound.isNewBest"
     @restart="restartRound"
+    @try-harder="startRoundOnNextDifficulty"
     @back="screen = 'levelSelect'"
   />
 </template>

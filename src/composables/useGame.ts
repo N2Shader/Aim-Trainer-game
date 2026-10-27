@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import { createGame } from '../core/Game'
-import type { AimPosition, Game, GameResults, GameState, SpikeTouchAccess } from '../core/types'
+import type { AimPosition, Game, GameResults, GameState, GameStatus, SpikeTouchAccess } from '../core/types'
 import type { DifficultyId, LevelConfig } from '../levels/types'
 import { Poki } from '../platform/poki'
 
@@ -24,6 +24,16 @@ export const useGame = (
   const spikeTouch = shallowRef<SpikeTouchAccess | null>(null)
   let game: Game | null = null
   let disposeDebugTools: (() => void) | null = null
+  let isGameplayRunning = false
+
+  /** Poki: gameplayStart on the first press and each resume, gameplayStop on pause and end. Never twice in a row. */
+  const syncPokiGameplay = (status: GameStatus) => {
+    const isRunning = status === 'running'
+    if (isRunning === isGameplayRunning) return
+    isGameplayRunning = isRunning
+    if (isRunning) Poki.gameplayStart()
+    else Poki.gameplayStop()
+  }
 
   /** The #debug tools (src/debug), only on the dev server and only with #debug in the URL. */
   const mountDebugToolsIfRequested = (debugGame: Game) => {
@@ -40,26 +50,23 @@ export const useGame = (
     const canvas = canvasRef.value
     if (!canvas) return
     game = createGame(canvas, level, { reducedMotion: prefersReducedMotion(), difficultyId })
+    gameState.value = game.getState()
     game.events.on('state', (state) => {
       gameState.value = state
+      syncPokiGameplay(state.status)
     })
     game.events.on('aim', (position) => {
       aimPosition.value = position
     })
-    game.events.on('end', (results) => {
-      Poki.gameplayStop()
-      onFinished(results)
-    })
+    game.events.on('end', onFinished)
     spikeTouch.value = game.spikeTouch
-    Poki.gameplayStart()
-    game.start()
     mountDebugToolsIfRequested(game)
   })
 
   onBeforeUnmount(() => {
     disposeDebugTools?.()
     disposeDebugTools = null
-    if (game?.getState().status === 'running') Poki.gameplayStop()
+    syncPokiGameplay('ended')
     spikeTouch.value = null
     game?.dispose()
     game = null

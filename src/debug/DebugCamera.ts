@@ -8,7 +8,7 @@
 import { CameraHelper, PerspectiveCamera } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createRailCamera } from '../core/RailCamera'
-import { ForwardLook, getSectionLook } from '../core/SectionLook'
+import { ForwardLook, getSectionLook, wrapYaw } from '../core/SectionLook'
 import type { GameDebugAccess } from '../core/types'
 import type { LookAtConfig } from '../levels/types'
 import { createScrubLookDrag } from './ScrubLookDrag'
@@ -52,8 +52,6 @@ export interface DebugCamera {
 
 const clampProgress = (progress: number) => Math.min(1, Math.max(0, progress))
 const clampMagnitude = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value))
-/** Wraps a yaw into -180..180, so turning past behind keeps going. */
-const wrapYaw = (yaw: number) => yaw - 360 * Math.round(yaw / 360)
 
 /** `onParamsChange` runs when the mode, scrub position or scrub look changes from outside the panel. */
 export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () => void): DebugCamera => {

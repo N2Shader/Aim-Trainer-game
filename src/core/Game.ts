@@ -1,6 +1,7 @@
 // Framework-agnostic game entry point. Owns the engine, loop, input, world,
-// Round and scoring for one Round, and exposes state through events. Loaded
-// with a dynamic import so three.js is not part of the menu bundle.
+// Round and scoring for one Round, and exposes state through events. It renders
+// from creation; the Round runs from the player's first press (PlayControl).
+// Loaded with a dynamic import so three.js is not part of the menu bundle.
 
 import type { LevelConfig } from '../levels/types'
 import { createEngine } from './Engine'
@@ -8,6 +9,7 @@ import { createEventBus } from './Events'
 import { createGameLoop } from './GameLoop'
 import { createMachineGun } from './MachineGun'
 import { createMuzzleFlash } from './MuzzleFlash'
+import { createPlayControl } from './PlayControl'
 import { createPointerInput } from './PointerInput'
 import { createRail } from './Rail'
 import { createRailCamera } from './RailCamera'
@@ -26,7 +28,6 @@ import type {
   GameOptions,
   GameResults,
   GameState,
-  GameStatus,
   SpikeTouchAccess,
 } from './types'
 import { createWorld } from './World'
@@ -56,22 +57,38 @@ export const createGame = (
   const machineGun = createMachineGun(level.weapon)
   const muzzleFlash = createMuzzleFlash(engine.camera)
 
-  let status: GameStatus = 'idle'
   let timeLeft = level.timeLimit
   let displayedSeconds = Math.ceil(timeLeft)
   let isDebugPaused = false
 
-  const getState = (): GameState => ({ status, timeLeft, ...scoring.getSnapshot() })
-
-  const emitState = () => events.emit('state', getState())
-
   const input = createPointerInput(canvas, {
     onAim: (x, y) => events.emit('aim', { x, y }),
-    onTriggerPull: () => {
-      if (!isDebugPaused) machineGun.pullTrigger()
+    onTriggerPull: (pointerType) => {
+      // A press while the Round waits starts or resumes it, without firing.
+      if (!playControl.handlePlayPress(pointerType) && !isDebugPaused) machineGun.pullTrigger()
     },
     onTriggerRelease: machineGun.releaseTrigger,
   })
+
+  const playControl = createPlayControl({
+    camera: engine.camera,
+    canvas,
+    input,
+    onChange: () => {
+      if (playControl.getStatus() !== 'running') machineGun.releaseTrigger()
+      emitState()
+    },
+    onLookTurn: railCamera.limitPlayerTurn,
+  })
+
+  const getState = (): GameState => ({
+    status: playControl.getStatus(),
+    timeLeft,
+    isPointerLocked: playControl.isPointerLocked(),
+    ...scoring.getSnapshot(),
+  })
+
+  const emitState = () => events.emit('state', getState())
 
   /** The Target under the aim, unless a wall is in front of it. */
   const findTargetUnderAim = () => {
@@ -120,7 +137,7 @@ export const createGame = (
   }
 
   const finishRound = () => {
-    status = 'ended'
+    playControl.end()
     loop.stop()
     const snapshot = scoring.getSnapshot()
     const results: GameResults = {
@@ -136,7 +153,7 @@ export const createGame = (
   }
 
   const update = (stepSeconds: number) => {
-    if (status !== 'running' || isDebugPaused) return
+    if (playControl.getStatus() !== 'running' || isDebugPaused) return
     timeLeft = Math.max(0, timeLeft - stepSeconds)
     // The Machine gun only fires at a Section, never while the camera travels.
     if (machineGun.update(stepSeconds) && round.isInSection()) fireShot()
@@ -157,13 +174,6 @@ export const createGame = (
 
   const loop = createGameLoop({ update, render: engine.render })
 
-  const start = () => {
-    if (status !== 'idle') return
-    status = 'running'
-    emitState()
-    loop.start()
-  }
-
   const debug: GameDebugAccess = {
     scene: engine.scene,
     canvas,
@@ -180,6 +190,7 @@ export const createGame = (
     setRenderCamera: engine.setRenderCamera,
     setPaused: (isPaused) => {
       isDebugPaused = isPaused
+      playControl.setDebugPaused(isPaused)
       if (isPaused) machineGun.releaseTrigger()
     },
   }
@@ -195,6 +206,7 @@ export const createGame = (
 
   const dispose = () => {
     loop.dispose()
+    playControl.dispose()
     input.dispose()
     muzzleFlash.dispose()
     pool.dispose()
@@ -203,5 +215,8 @@ export const createGame = (
     events.clear()
   }
 
-  return { events, getState, start, dispose, debug, spikeTouch }
+  // Renders the Section behind the "ready" prompt; `update` holds the Round until the first press.
+  loop.start()
+
+  return { events, getState, dispose, debug, spikeTouch }
 }

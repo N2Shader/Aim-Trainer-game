@@ -38,7 +38,7 @@
       "color": "#e040fb",
       "resistanceMultiplier": 1,
       "points": 200,
-      "speed": { "min": 1.5, "max": 4 },
+      "speed": { "min": 4, "max": 8 },
       "flightArea": { "width": 7, "minHeight": 1.4, "maxHeight": 3.2, "distance": 5 }
     }
   },

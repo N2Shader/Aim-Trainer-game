@@ -1,5 +1,6 @@
 // Unified mouse + touch + pen input via Pointer Events. Holding the primary
-// pointer down holds the Machine gun's trigger; aim keeps following it.
+// pointer down holds the Machine gun's trigger; aim keeps following it, or
+// stays at the screen centre while the mouse is pointer-locked (ADR 0008).
 
 /** `PointerEvent.buttons` bit for the primary button (left mouse, finger, pen tip). */
 const PrimaryButtonMask = 1
@@ -7,8 +8,8 @@ const PrimaryButtonMask = 1
 export interface PointerInputHandlers {
   /** Pointer moved; CSS pixels relative to the canvas. */
   onAim: (x: number, y: number) => void
-  /** Primary pointer went down: start firing. */
-  onTriggerPull: () => void
+  /** Primary pointer went down: start firing. `pointerType` is 'mouse', 'touch' or 'pen'. */
+  onTriggerPull: (pointerType: string) => void
   /** Pointer lost (up, cancel, left the canvas, tab hidden): stop firing. */
   onTriggerRelease: () => void
 }
@@ -24,6 +25,8 @@ export interface PointerInput {
   aimNdc: Readonly<AimNdc>
   /** SPIKE(01): aims at CSS pixels relative to the canvas, for the touch spike's drag pad. */
   setAimFromCanvasPixels: (x: number, y: number) => void
+  /** Centred: aim at the screen centre and ignore pointer positions (pointer lock). */
+  setAimCentered: (isCentered: boolean) => void
   dispose: () => void
 }
 
@@ -33,6 +36,7 @@ export const createPointerInput = (
 ): PointerInput => {
   const aimNdc: AimNdc = { x: 0, y: 0 }
   let firingPointerId: number | null = null
+  let isAimCentered = false
 
   const setAimInRect = (x: number, y: number, rect: DOMRect) => {
     aimNdc.x = (x / rect.width) * 2 - 1
@@ -43,6 +47,8 @@ export const createPointerInput = (
   const setAimFromCanvasPixels = (x: number, y: number) => setAimInRect(x, y, canvas.getBoundingClientRect())
 
   const updateAim = (event: PointerEvent) => {
+    // A locked pointer's position is frozen; the camera turns instead.
+    if (isAimCentered) return
     const rect = canvas.getBoundingClientRect()
     setAimInRect(event.clientX - rect.left, event.clientY - rect.top, rect)
   }
@@ -66,7 +72,7 @@ export const createPointerInput = (
     event.preventDefault()
     updateAim(event)
     firingPointerId = event.pointerId
-    onTriggerPull()
+    onTriggerPull(event.pointerType)
   }
 
   const handlePointerLost = (event: PointerEvent) => {
@@ -99,5 +105,12 @@ export const createPointerInput = (
     window.removeEventListener('blur', releaseTrigger)
   }
 
-  return { aimNdc, setAimFromCanvasPixels, dispose }
+  const setAimCentered = (isCentered: boolean) => {
+    isAimCentered = isCentered
+    if (!isCentered) return
+    aimNdc.x = 0
+    aimNdc.y = 0
+  }
+
+  return { aimNdc, setAimFromCanvasPixels, setAimCentered, dispose }
 }

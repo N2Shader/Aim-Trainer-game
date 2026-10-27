@@ -14,3 +14,4 @@ In the prototype, Targets appeared at random positions in a spawn area and despa
 - Level 2's Speed mechanic can't shorten Target windows. It speeds up Target emergence and the moves between Sections instead.
 - Still open (ticket 08): how the move between Sections looks (cut or short glide), how many Sections a Level has, whether a Section's Targets emerge all at once or in a sequence, and what clearing the last Section early gives.
 - Amended by ADR 0006: Spawn points are no longer authored one by one. Each emergence takes a random free Spawn point along the walls. The move between Sections is a glide, and Emergence (`stagger` / `all`) is set per Section. A No-shoot Target leaves when a Shot lands on it, instead of staying up.
+- Amended by ADR 0008: with a mouse, the player turns the view freely under pointer lock and shoots at the screen centre. The camera still arrives at each Section facing its authored view, and on touch the view stays fixed.

@@ -24,6 +24,12 @@ export const isDifficultyId = (value: unknown): value is DifficultyId =>
 export const getDifficultyNameById = (difficultyId: DifficultyId): string =>
   Difficulties.find(({ id }) => id === difficultyId)?.name ?? difficultyId
 
+/** The Difficulty "Try Harder" plays after `difficultyId`; null on the hardest one. */
+export const getNextDifficultyId = (difficultyId: DifficultyId): DifficultyId | null => {
+  const index = Difficulties.findIndex(({ id }) => id === difficultyId)
+  return Difficulties[index + 1]?.id ?? null
+}
+
 const tuneTargetTypes = (
   targetTypes: LevelConfig['targetTypes'],
   tuningByTypeId: Record<string, TargetTypeTuning> = {},

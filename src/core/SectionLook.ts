@@ -21,6 +21,18 @@ export const tiltByPitch = (direction: Vector3, pitch: number) => {
   return direction.multiplyScalar(Math.cos(pitchRadians)).setY(Math.sin(pitchRadians))
 }
 
+/** Wraps a yaw into -180..180, so turning past behind keeps going. */
+export const wrapYaw = (yaw: number) => yaw - 360 * Math.round(yaw / 360)
+
+/** Writes the look of unit `direction` from the horizontal unit `forward` into `out` (the inverse of turn + tilt). */
+export const getLookFromDirection = (forward: Readonly<Vector3>, direction: Readonly<Vector3>, out: LookAtConfig) => {
+  // Positive yaw turns right, which is a negative turn about the up axis.
+  const turnAboutUp = Math.atan2(forward.z * direction.x - forward.x * direction.z, forward.x * direction.x + forward.z * direction.z)
+  out.yaw = -MathUtils.radToDeg(turnAboutUp)
+  out.pitch = MathUtils.radToDeg(Math.asin(MathUtils.clamp(direction.y, -1, 1)))
+  return out
+}
+
 /** Writes the look between `from` and `to` at `amount` (0..1) into `out`. */
 export const blendLooks = (
   from: Readonly<LookAtConfig>,
