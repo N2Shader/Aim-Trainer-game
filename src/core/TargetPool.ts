@@ -10,8 +10,10 @@ export interface Target {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial>
   /** Target type id from the Level's `targetTypes`; fixed for each pooled mesh. */
   typeId: string
-  /** The type's colour, restored after a flash. */
+  /** The type's colour. */
   color: number
+  /** The colour shown between flashes: the type's colour, darker at each damage step. */
+  restColor: Color
   state: TargetState
   /** Index of the Section Target this mesh shows. */
   sectionTargetIndex: number
@@ -44,6 +46,7 @@ const createTarget = (typeId: string, geometry: BufferGeometry, color: number): 
     mesh,
     typeId,
     color,
+    restColor: new Color(color),
     state: 'idle',
     sectionTargetIndex: -1,
     emergeElapsed: 0,
@@ -80,7 +83,8 @@ export const createTargetPool = (entries: readonly TargetPoolEntry[]): TargetPoo
     target.emergeElapsed = 0
     target.flashTimer = 0
     target.isFlying = false
-    target.mesh.material.color.setHex(target.color)
+    target.restColor.setHex(target.color)
+    target.mesh.material.color.copy(target.restColor)
     target.mesh.visible = true
     return target
   }

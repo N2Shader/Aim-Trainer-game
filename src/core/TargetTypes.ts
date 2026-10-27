@@ -14,15 +14,18 @@ export interface TargetPoolEntry {
   capacity: number
 }
 
-const createTargetSpec = (typeId: string, type: TargetTypeConfig, baseResistance: number): SectionTargetSpec =>
-  type.behavior === 'noShoot'
-    ? { typeId, resistance: 0, points: 0, isNoShoot: true }
-    : {
-        typeId,
-        resistance: Math.max(1, Math.round(baseResistance * type.resistanceMultiplier)),
-        points: type.points,
-        isNoShoot: false,
-      }
+const createTargetSpec = (typeId: string, type: TargetTypeConfig, baseResistance: number): SectionTargetSpec => {
+  if (type.behavior === 'noShoot') return { typeId, resistance: 0, points: 0, damageStepCount: 1, isNoShoot: true }
+  const resistance = Math.max(1, Math.round(baseResistance * type.resistanceMultiplier))
+  return {
+    typeId,
+    resistance,
+    points: type.points,
+    // One step per Standard Target's worth of Resistance: Armored (3×) shows 3, Standard none.
+    damageStepCount: Math.min(resistance, Math.max(1, Math.round(type.resistanceMultiplier))),
+    isNoShoot: false,
+  }
+}
 
 const shuffle = <Item>(items: readonly Item[], random: () => number): Item[] =>
   items

@@ -331,3 +331,15 @@ Answers: Full PointerLockControls (free look, overrides rule 4); always open int
 ### Prompt 1
 
 > Cn we constrain the movements of the pointerLock? Currently (and is the default) if I move all the way up it reach a limit, can we do the same but for the sides?
+
+## Next task suggestions — 2026-10-27
+
+### Prompt 1
+
+> ok suggestions for next task
+
+### Prompt 2
+
+> Close ticket 22.
+>
+> /build-ticket 6

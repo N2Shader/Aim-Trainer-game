@@ -10,6 +10,8 @@ export interface SectionTargetSpec {
   resistance: number
   /** Added to the Score on the clearing Hit. */
   points: number
+  /** Damage steps it goes through as Hits land, undamaged included: 1 shows no damage, an Armored Target has 3. */
+  damageStepCount: number
   /** Never Cleared and doesn't block the Section. */
   isNoShoot: boolean
 }
@@ -29,7 +31,11 @@ export interface SectionOptions {
   onNoShootTargetGiveWay?: (targetIndex: number) => void
 }
 
-export type ShotOutcome = { kind: 'hit' } | { kind: 'cleared'; points: number } | { kind: 'noShoot' }
+/** `damageStepFraction`: the damage step reached over the step count, 0 (undamaged) to below 1. */
+export type ShotOutcome =
+  | { kind: 'hit'; damageStepFraction: number }
+  | { kind: 'cleared'; points: number }
+  | { kind: 'noShoot' }
 
 export interface Section {
   update: (stepSeconds: number) => void
@@ -41,6 +47,10 @@ export interface Section {
 
 /** `removed`: a No-shoot Target that took a Shot or gave way. It left, but it was never Cleared. */
 type TargetStatus = 'waiting' | 'up' | 'cleared' | 'removed'
+
+/** The damage step a Target has reached, as a share of its steps: each step is an equal share of its Resistance. */
+const getDamageStepFraction = ({ resistance, damageStepCount }: SectionTargetSpec, hits: number) =>
+  Math.floor((hits * damageStepCount) / resistance) / damageStepCount
 
 interface TargetProgress {
   spec: SectionTargetSpec
@@ -127,7 +137,9 @@ export const createSection = ({
       return { kind: 'noShoot' }
     }
     target.hits += 1
-    if (target.hits < target.spec.resistance) return { kind: 'hit' }
+    if (target.hits < target.spec.resistance) {
+      return { kind: 'hit', damageStepFraction: getDamageStepFraction(target.spec, target.hits) }
+    }
     takeDown(target, 'cleared')
     return { kind: 'cleared', points: target.spec.points }
   }

@@ -62,11 +62,11 @@ src/
     World.ts         one group per Section, placed on the rail and facing its Look's yaw; holds its walls and Targets
     Walls.ts         placeholder wall boxes in their Section's frame; they block Shots
     SpawnPoints.ts   Spawn points spaced along the top edge of each wall (no three)
-    Section.ts       Section rules (no three): emergence order, random free Spawn point, Resistance, Clearing, Section Cleared
+    Section.ts       Section rules (no three): emergence order, random free Spawn point, Resistance, damage steps, Clearing, Section Cleared
     TargetTypes.ts   Level-derived Target data (no three): per-Section Target lists, Resistance, pool sizes
     TargetPool.ts    pre-allocated Target meshes per type (shared geometry per type, one material per Target), reused
     TargetShapes.ts  placeholder flat shape per Target type
-    TargetSpawner.ts shows Section Targets: emerge motion at a Spawn point, Moving flight, Hit / Clear / No-shoot flash
+    TargetSpawner.ts shows Section Targets: emerge motion at a Spawn point, Moving flight, Hit / Clear / No-shoot flash, darker colour per damage step
     TargetFlight.ts  Moving Targets: random legs in the flight area at random speeds
     Shooter.ts       raycast from the camera through the pointer, against walls and up Targets only
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
@@ -75,6 +75,7 @@ src/
     PointerLockLook.ts mouse free look: three's PointerLockControls, lock / unlock / refused callbacks (ADR 0008)
     PlayControl.ts   Round status: ready -> running <-> paused -> ended; a press plays (mouse: locks first), unlock pauses
     Scoring.ts       score / hits / shots, accuracy
+    Timer.ts         the Round's Timer: countdown and Time penalty, never below 0 (no three)
     Events.ts        tiny typed event bus
     types.ts         GameState, GameResults, GameEvents, Game, GameDebugAccess
   debug/           #debug tools, dev server only, never in the build (see Debug mode)
@@ -133,7 +134,7 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 
 - The game opens straight into a Round: Level 1 on Easy for a first-time player, else the last played Level and Difficulty (ticket 04). Level select, with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03), is reached from Results.
 - Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 3 Sections along it. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
-- Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 21 and 22, ADR 0005 and 0006).
+- Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance, darker at each Standard Target's worth of Hits: 3 damage steps), Bonus (small yellow diamond, 500 points; defined in Level 1 but not placed in a Section yet), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 05, 06, 21 and 22, ADR 0005 and 0006).
 - A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.
 - 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → Retry, Try Harder (next Difficulty, hidden on Hard) or Levels. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.

@@ -25,3 +25,4 @@
 
 ## 2026-10-27
 - Pointer lock side limit: my first `limitPlayerTurn` re-placed the camera with `placeCamera`, which also writes `cameraLook`. During a glide `cameraLook` is the baseline for reading the mouse's turn, so each clamp would have erased the player's turn and the view would snap back. Caught on re-read before handing over. Lesson: when adding a second writer to camera state, check which reads use that state as a baseline; aim the camera without touching recorded state.
+- Ticket 06: I documented `DamageDarkening` as the darkening "at the last damage step", but the step fraction is step / count, which tops out at (count − 1) / count, so Armored's last step is 60% darker, not 90%. The spec review caught it. Lesson: when a constant scales a fraction, check the fraction's real maximum before saying what the constant means.

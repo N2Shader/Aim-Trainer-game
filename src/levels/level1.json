@@ -24,6 +24,14 @@
       "resistanceMultiplier": 3,
       "points": 300
     },
+    "bonus": {
+      "behavior": "static",
+      "shape": "diamond",
+      "size": 0.6,
+      "color": "#ffd60a",
+      "resistanceMultiplier": 1,
+      "points": 500
+    },
     "noShoot": {
       "behavior": "noShoot",
       "shape": "circle",

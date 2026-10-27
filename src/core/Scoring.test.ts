@@ -12,6 +12,14 @@ describe('Scoring', () => {
     expect(scoring.getSnapshot()).toEqual({ score: 200, hits: 2, shots: 5 })
   })
 
+  it('never takes points for a Miss: the Score never goes down', () => {
+    const scoring = createScoring()
+    scoring.registerHit(100)
+    scoring.registerMiss()
+    scoring.registerMiss()
+    expect(scoring.getSnapshot().score).toBe(100)
+  })
+
   it('gives Accuracy as Hits over Shots', () => {
     expect(getAccuracy(3, 4)).toBe(0.75)
   })

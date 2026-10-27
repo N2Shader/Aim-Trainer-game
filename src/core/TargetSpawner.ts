@@ -16,6 +16,11 @@ const HitFlashDuration = 0.04
 const ClearFlashDuration = 0.08
 const NoShootFlashDuration = 0.15
 const EmergeDuration = 0.25
+/**
+ * Darkening at a damage step fraction of 1 (0 none, 1 black). A Target never reaches it: its last step
+ * before the Clear is (steps − 1) / steps of it, so an Armored Target ends 60% darker.
+ */
+const DamageDarkening = 0.9
 /** Gap between a wall's top edge and an emerged Target. */
 const WallClearance = 0.1
 
@@ -30,8 +35,8 @@ export interface TargetSpawner {
   /** Shows a Section Target of `typeId` emerging at a Spawn point of `section` (the Section's group). */
   emergeTarget: (sectionTargetIndex: number, typeId: string, section: Object3D, spawnPoint: SpawnPoint) => void
   update: (stepSeconds: number) => void
-  /** Brief flash for a Hit that doesn't Clear the Target. */
-  markHit: (target: Target) => void
+  /** Brief flash for a Hit that doesn't Clear the Target, then its colour for the damage step reached. */
+  markHit: (target: Target, damageStepFraction: number) => void
   /** The Target stops being shootable, flashes and is released. */
   markCleared: (target: Target) => void
   /** A Shot landed on a No-shoot Target: it stops being shootable, flashes red and is released. */
@@ -85,7 +90,7 @@ export const createTargetSpawner = (
     target.flashTimer -= stepSeconds
     if (target.flashTimer > 0) return
     if (target.state === 'leaving') pool.release(target)
-    else target.mesh.material.color.setHex(target.color)
+    else target.mesh.material.color.copy(target.restColor)
   }
 
   const update = (stepSeconds: number) => {
@@ -101,7 +106,10 @@ export const createTargetSpawner = (
     target.mesh.material.color.setHex(color)
   }
 
-  const markHit = (target: Target) => startFlash(target, FlashColor, HitFlashDuration)
+  const markHit = (target: Target, damageStepFraction: number) => {
+    target.restColor.setHex(target.color).multiplyScalar(1 - DamageDarkening * damageStepFraction)
+    startFlash(target, FlashColor, HitFlashDuration)
+  }
 
   const startLeaving = (target: Target, color: number, duration: number) => {
     target.state = 'leaving'

@@ -10,10 +10,26 @@ const createStandardSpec = (resistance = 3, points = 100): SectionTargetSpec => 
   typeId: 'standard',
   resistance,
   points,
+  damageStepCount: 1,
   isNoShoot: false,
 })
 
-const createNoShootSpec = (): SectionTargetSpec => ({ typeId: 'noShoot', resistance: 0, points: 0, isNoShoot: true })
+/** 3× a Standard Target's Resistance of 3, so 3 damage steps. */
+const createArmoredSpec = (): SectionTargetSpec => ({
+  typeId: 'armored',
+  resistance: 9,
+  points: 300,
+  damageStepCount: 3,
+  isNoShoot: false,
+})
+
+const createNoShootSpec = (): SectionTargetSpec => ({
+  typeId: 'noShoot',
+  resistance: 0,
+  points: 0,
+  damageStepCount: 1,
+  isNoShoot: true,
+})
 
 const createTestSection = (options: Pick<SectionOptions, 'targets'> & Partial<SectionOptions>) =>
   createSection({ spawnPointCount: 4, spawnInterval: 0, random: pickFirstFree, ...options })
@@ -22,9 +38,28 @@ describe('Section', () => {
   it('Clears a Target on the Hit that reaches its Resistance, and gives its points then', () => {
     const section = createTestSection({ targets: [createStandardSpec(3, 100)] })
     section.update(FixedStep)
-    expect(section.registerShot(0)).toEqual({ kind: 'hit' })
-    expect(section.registerShot(0)).toEqual({ kind: 'hit' })
+    expect(section.registerShot(0)).toEqual({ kind: 'hit', damageStepFraction: 0 })
+    expect(section.registerShot(0)).toEqual({ kind: 'hit', damageStepFraction: 0 })
     expect(section.registerShot(0)).toEqual({ kind: 'cleared', points: 100 })
+  })
+
+  it("moves an Armored Target to its next damage step every Standard Target's worth of Hits", () => {
+    const section = createTestSection({ targets: [createArmoredSpec()] })
+    section.update(FixedStep)
+    const damageStepFractions = Array.from({ length: 8 }, () => {
+      const outcome = section.registerShot(0)
+      return outcome?.kind === 'hit' ? outcome.damageStepFraction : null
+    })
+    expect(damageStepFractions).toEqual([0, 0, 1 / 3, 1 / 3, 1 / 3, 2 / 3, 2 / 3, 2 / 3])
+  })
+
+  it('gives an Armored Target its points only on the clearing Hit', () => {
+    const section = createTestSection({ targets: [createArmoredSpec()] })
+    section.update(FixedStep)
+    const outcomes = Array.from({ length: 9 }, () => section.registerShot(0))
+    expect(outcomes.filter((outcome) => outcome?.kind === 'hit')).toHaveLength(8)
+    expect(outcomes[8]).toEqual({ kind: 'cleared', points: 300 })
+    expect(section.isCleared()).toBe(true)
   })
 
   it('is Cleared once every Target except No-shoot Targets is Cleared', () => {

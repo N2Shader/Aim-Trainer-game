@@ -21,6 +21,7 @@ import { createTargetPool } from './TargetPool'
 import type { Target } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
 import { getSpawnPointSpacing, getTargetPoolEntries } from './TargetTypes'
+import { createTimer } from './Timer'
 import type {
   Game,
   GameDebugAccess,
@@ -57,8 +58,8 @@ export const createGame = (
   const machineGun = createMachineGun(level.weapon)
   const muzzleFlash = createMuzzleFlash(engine.camera)
 
-  let timeLeft = level.timeLimit
-  let displayedSeconds = Math.ceil(timeLeft)
+  const timer = createTimer(level.timeLimit)
+  let displayedSeconds = Math.ceil(timer.getTimeLeft())
   let isDebugPaused = false
 
   const input = createPointerInput(canvas, {
@@ -83,7 +84,7 @@ export const createGame = (
 
   const getState = (): GameState => ({
     status: playControl.getStatus(),
-    timeLeft,
+    timeLeft: timer.getTimeLeft(),
     isPointerLocked: playControl.isPointerLocked(),
     ...scoring.getSnapshot(),
   })
@@ -108,7 +109,7 @@ export const createGame = (
 
   const applyNoShootPenalty = (typeId: string) => {
     const type = level.targetTypes[typeId]
-    if (type?.behavior === 'noShoot') timeLeft = Math.max(0, timeLeft - type.timePenalty)
+    if (type?.behavior === 'noShoot') timer.applyTimePenalty(type.timePenalty)
   }
 
   const resolveShotOnTarget = (target: Target, outcome: ShotOutcome) => {
@@ -121,7 +122,7 @@ export const createGame = (
       spawner.markCleared(target)
       registerTargetHit(outcome.points)
     } else {
-      spawner.markHit(target)
+      spawner.markHit(target, outcome.damageStepFraction)
       registerTargetHit(0)
     }
   }
@@ -145,7 +146,7 @@ export const createGame = (
       levelId: level.id,
       difficultyId,
       accuracy: getAccuracy(snapshot.hits, snapshot.shots),
-      timeLeft,
+      timeLeft: timer.getTimeLeft(),
       finishedAt: Date.now(),
     }
     emitState()
@@ -154,18 +155,18 @@ export const createGame = (
 
   const update = (stepSeconds: number) => {
     if (playControl.getStatus() !== 'running' || isDebugPaused) return
-    timeLeft = Math.max(0, timeLeft - stepSeconds)
+    timer.tick(stepSeconds)
     // The Machine gun only fires at a Section, never while the camera travels.
     if (machineGun.update(stepSeconds) && round.isInSection()) fireShot()
     muzzleFlash.update(stepSeconds)
     round.update(stepSeconds)
     spawner.update(stepSeconds)
-    if (round.isFinished() || timeLeft === 0) {
+    if (round.isFinished() || timer.isUp()) {
       finishRound()
       return
     }
     // HUD only shows whole seconds; avoid emitting state every step.
-    const seconds = Math.ceil(timeLeft)
+    const seconds = Math.ceil(timer.getTimeLeft())
     if (seconds !== displayedSeconds) {
       displayedSeconds = seconds
       emitState()

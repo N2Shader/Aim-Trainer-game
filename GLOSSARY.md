@@ -81,7 +81,11 @@ A Target that emerges from a wall like the others, then flies around its Section
 A small Target worth many points.
 
 **Armored Target**:
-A Target with 3× the Resistance of a Standard Target.
+A Target with 3× the Resistance of a Standard Target. It shows a Damage step for each Standard Target's worth of Hits.
+
+**Damage step**:
+How worn a Target looks as Hits land: one step per Standard Target's worth of its Resistance, each darker than the last. An Armored Target goes through 3 (undamaged, then two darker) before it is Cleared; a Standard Target shows none.
+_Avoid_: Health bar, wounds (violent framing)
 
 **No-shoot Target**:
 A Target the player must not shoot. The first Shot that lands on it is a Miss, gives a Time penalty and makes it leave, so a burst costs one penalty. It is never Cleared and doesn't block its Section or its Emergence: when the next Target is due and every Spawn point is taken, the oldest No-shoot Target up gives way (it leaves, with no Miss and no penalty). It is an abstract shape, never a person.
