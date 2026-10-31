@@ -343,3 +343,43 @@ Answers: Full PointerLockControls (free look, overrides rule 4); always open int
 > Close ticket 22.
 >
 > /build-ticket 6
+
+## Level 1 five stops — 2026-10-31 12:00
+
+### Prompt 1
+
+> Update the level1JSON
+>
+> Let's add 5 stops: (five Section objects pasted from the tweakpane panel: at 0.1 yaw 90 stagger 5 Standard; at 0.1 yaw -90 all 3 Standard + 1 No-shoot; at 0.32 yaw -35 stagger 7 Standard; at 0.53 yaw 90 all 1 Moving, "the forth is special do not add any wall"; at 1 lookAt null stagger 5 Standard + 1 Armored; each with the same three placeholder walls)
+>
+> Double check the wall creation I copy the object you provide it with tweakpane but I'm not so sure they make sense
+
+### Prompt 2
+
+> got it but there are some problems.
+>
+> 1) The game start on the first step, note that the first step isnot on point 0, the idea is that we always start from position 0 and move to the steps, this currently is not being reflected as is, fix this bug please
+>
+> 2) on the transition from point 1 and point 2, there is no animation, is just jumping, this look bad and desorientated, we got 2 options, we can add a little offset to point 2 or you can have a quick anbimation on the camera rotation
+>
+> 3) the moving point is a little too fast, can we just slow it down only *0.25 please
+
+### Prompt 3
+
+> way too slow the moving target let#s put it on 3-6
+
+### Prompt 4
+
+> still too slow, let's try 4-6
+
+### Prompt 5
+
+> One more thing I would like to see, when the player finish the section, and start moving thorugh the line, the lookAt should always follow the line, until it arrives at is next section
+
+### Prompt 6
+
+> This is exactly what I want But can we just increase slighly the time of turning please
+
+### Prompt 7
+
+> the moving target lets make it 4-7

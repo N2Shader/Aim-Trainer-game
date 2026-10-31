@@ -55,10 +55,10 @@ src/
     Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     Rail.ts          Camera rail path: centripetal Catmull-Rom through the rail points, progress 0..1 by distance
-    RailCamera.ts    camera on the rail with the Section's Look; glides between stops with travel speed + easing; mouse look stays free: rail look + player offset (yaw limited to ±45°), the offset at the Clear fades in 0.3 s
+    RailCamera.ts    camera on the rail with the Section's Look; glides between stops with travel speed + easing; during a glide the look turns to forward (200°/s), follows the rail, then turns to the next Look on arrival (two Sections can share a stop); mouse look stays free: rail look + player offset (yaw limited to ±45°), the offset at the Clear fades in 0.3 s
     SectionLook.ts   a Section's Look (ADR 0007): yaw/pitch from the direction of travel, blending
     Easing.ts        easing curves by name (Level JSON picks one)
-    Round.ts         Sections in rail order: runs the current one, glides to the next when Cleared, then to the rail end
+    Round.ts         Sections in rail order: starts at the rail start and glides to the first, runs the current one, glides to the next when Cleared, then to the rail end
     World.ts         one group per Section, placed on the rail and facing its Look's yaw; holds its walls and Targets
     Walls.ts         placeholder wall boxes in their Section's frame; they block Shots
     SpawnPoints.ts   Spawn points spaced along the top edge of each wall (no three)
@@ -133,7 +133,7 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 ### This prototype (done)
 
 - The game opens straight into a Round: Level 1 on Easy for a first-time player, else the last played Level and Difficulty (ticket 04). Level select, with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03), is reached from Results.
-- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 3 Sections along it. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
+- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
 - Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance, darker at each Standard Target's worth of Hits: 3 damage steps), Bonus (small yellow diamond, 500 points; defined in Level 1 but not placed in a Section yet), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 05, 06, 21 and 22, ADR 0005 and 0006).
 - A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.

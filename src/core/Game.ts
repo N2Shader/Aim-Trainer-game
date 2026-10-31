@@ -216,7 +216,7 @@ export const createGame = (
     events.clear()
   }
 
-  // Renders the Section behind the "ready" prompt; `update` holds the Round until the first press.
+  // Renders the rail start behind the "ready" prompt; `update` holds the Round until the first press.
   loop.start()
 
   return { events, getState, dispose, debug, spikeTouch }

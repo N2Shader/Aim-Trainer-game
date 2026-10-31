@@ -6,7 +6,7 @@ The look is relative to the rail, not a point in the world. Editing the rail or 
 
 The yaw turns the Section's whole frame, so walls, Spawn points and Targets turn with the view and stay authored as "x right, distance ahead" of what the player sees. This keeps game rule 4: each Section is one fixed, authored view with every Target on screen. The pitch only tilts the camera; walls stay upright and Targets keep facing the Section's horizontal view.
 
-During Travel, the look blends from the leaving Section's look to the next one's, with the travel easing. On the way to the rail end after the last Section, it blends back to forward.
+During Travel, the look turns from the leaving Section's look to forward, follows the rail for the rest of the glide, and turns to the next Section's look just before arriving. Each turn runs at a fixed turn speed (200°/s) with the travel easing; a glide too short for both turns (or none, when two Sections share a stop) is lengthened to fit them. On the way to the rail end after the last Section, it only turns to forward. (Amended 2026-10-31: the look used to blend from Section to Section over the whole glide.)
 
 The `#debug` Scrub view sets looks: drag on the canvas to turn, then copy `lookAt`, copy a whole new Section at that spot, or set an existing Section to the Scrub view.
 

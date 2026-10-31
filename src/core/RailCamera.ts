@@ -1,7 +1,10 @@
 // Moves a camera along the Camera rail, looking along it turned by the current
 // Section's look (ADR 0007). It holds still at a Section and glides to the
 // next one with the Level's travel speed and easing, read when each glide
-// starts (ADR 0006); the rail's look blends to the next Section's with the same easing.
+// starts (ADR 0006). During a glide the rail's look turns to forward, follows
+// the rail, and turns to the next Section's look just before arriving (ADR 0007);
+// each turn runs at MaxLookTurnSpeed with the travel easing, and a short glide
+// (or none, when two Sections share a stop) lasts long enough for both turns.
 // With the mouse, the player turns the camera freely, during a glide too
 // (ADR 0008): the camera looks along the rail's look plus the player's offset.
 // The offset the player had when the glide started fades out quickly (the
@@ -22,6 +25,8 @@ const RecenterEasing = Easings.easeOutCubic
 const MaxCameraPitch = 89
 /** How far the player can turn left or right of the rail's look, in degrees. */
 const MaxPlayerYaw = 60
+/** How fast the rail's look turns during a glide, in degrees per second (average over the eased turn). */
+const MaxLookTurnSpeed = 200
 
 export interface RailCamera {
   /** Rail progress (0..1) the camera is at. */
@@ -37,6 +42,10 @@ export interface RailCamera {
   limitPlayerTurn: () => void
   update: (stepSeconds: number) => void
 }
+
+/** Time the look needs to blend from `from` to `to` at MaxLookTurnSpeed; `blendLooks` turns the yaw without wrapping. */
+const getLookTurnSeconds = (from: Readonly<LookAtConfig>, to: Readonly<LookAtConfig>) =>
+  Math.max(Math.abs(to.yaw - from.yaw), Math.abs(to.pitch - from.pitch)) / MaxLookTurnSpeed
 
 /** Writes `first - second` into `out`, the yaw the short way round. */
 const subtractLooks = (first: Readonly<LookAtConfig>, second: Readonly<LookAtConfig>, out: LookAtConfig) => {
@@ -68,6 +77,9 @@ export const createRailCamera = (camera: Camera, rail: Rail, travel: Readonly<Tr
   let toProgress = 0
   let travelElapsed = 0
   let travelDuration = 0
+  /** How long a glide's look takes to turn from the leaving Section's to forward, and from forward to the next one's. */
+  let turnOutSeconds = 0
+  let turnInSeconds = 0
   let onTravelArrive: (() => void) | null = null
 
   /** Turns the camera, where it stands at `progress`, to `cameraLookNow`. */
@@ -104,6 +116,8 @@ export const createRailCamera = (camera: Camera, rail: Rail, travel: Readonly<Tr
     aimCamera(mouseLook)
   }
 
+  const getGlideSeconds = (destination: number) => (Math.abs(destination - progress) * rail.getLength()) / travel.speed
+
   const travelTo = (destination: number, destinationLook: Readonly<LookAtConfig>, onArrive: () => void) => {
     subtractLooks(readCameraLook(cameraLook), look, startOffset)
     Object.assign(travelOffset, ForwardLook)
@@ -112,8 +126,19 @@ export const createRailCamera = (camera: Camera, rail: Rail, travel: Readonly<Tr
     Object.assign(fromLook, look)
     Object.assign(toLook, destinationLook)
     travelElapsed = 0
-    travelDuration = (Math.abs(destination - progress) * rail.getLength()) / travel.speed
+    turnOutSeconds = getLookTurnSeconds(fromLook, ForwardLook)
+    turnInSeconds = getLookTurnSeconds(ForwardLook, toLook)
+    travelDuration = Math.max(getGlideSeconds(destination), turnOutSeconds + turnInSeconds)
     onTravelArrive = onArrive
+  }
+
+  /** Writes the rail's look during a glide: turns from the leaving look to forward, follows the rail, then turns to the arriving look. */
+  const blendTravelLook = (out: LookAtConfig) => {
+    const easing = Easings[travel.easing]
+    const turnInStart = travelDuration - turnInSeconds
+    if (travelElapsed < turnOutSeconds) return blendLooks(fromLook, ForwardLook, easing(travelElapsed / turnOutSeconds), out)
+    if (travelElapsed <= turnInStart || turnInSeconds === 0) return Object.assign(out, ForwardLook)
+    return blendLooks(ForwardLook, toLook, easing(Math.min(1, (travelElapsed - turnInStart) / turnInSeconds)), out)
   }
 
   /** Keeps what the mouse turned since the last step, then places the camera on the rail's look plus the offsets. */
@@ -123,7 +148,7 @@ export const createRailCamera = (camera: Camera, rail: Rail, travel: Readonly<Tr
     subtractLooks(readCameraLook(mouseTurn), cameraLook, mouseTurn)
     travelOffset.yaw += mouseTurn.yaw
     travelOffset.pitch += mouseTurn.pitch
-    blendLooks(fromLook, toLook, easedProgress, look)
+    blendTravelLook(look)
     const startOffsetLeft = 1 - RecenterEasing(Math.min(1, travelElapsed / RecenterSeconds))
     const yawOffset = startOffset.yaw * startOffsetLeft + travelOffset.yaw
     const limitedYawOffset = MathUtils.clamp(yawOffset, -MaxPlayerYaw, MaxPlayerYaw)

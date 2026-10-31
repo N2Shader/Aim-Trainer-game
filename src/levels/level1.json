@@ -46,7 +46,7 @@
       "color": "#e040fb",
       "resistanceMultiplier": 1,
       "points": 200,
-      "speed": { "min": 4, "max": 8 },
+      "speed": { "min": 4, "max": 7 },
       "flightArea": { "width": 7, "minHeight": 1.4, "maxHeight": 3.2, "distance": 5 }
     }
   },
@@ -72,33 +72,51 @@
   },
   "sections": [
     {
-      "at": 0,
+      "at": 0.1,
       "appear": "stagger",
-      "targets": { "standard": 7 },
-      "lookAt": null,
+      "targets": { "standard": 5 },
+      "lookAt": { "yaw": 90, "pitch": 0 },
       "walls": [
         { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },
         { "x": 3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": -5, "distance": 11, "width": 3, "height": 2.6 },
-        { "x": 5, "distance": 11, "width": 3, "height": 2.6 }
+        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
       ]
     },
     {
-      "at": 0.5,
-      "appear": "stagger",
-      "targets": { "standard": 4, "moving": 1 },
-      "lookAt": null,
+      "at": 0.1,
+      "appear": "all",
+      "targets": { "standard": 3, "noShoot": 1 },
+      "lookAt": { "yaw": -90, "pitch": 0 },
       "walls": [
         { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": 4.6, "distance": 6, "width": 3, "height": 1.2 },
-        { "x": -4, "distance": 11, "width": 3, "height": 2.6 },
-        { "x": 6.5, "distance": 10, "width": 3, "height": 2.6 }
+        { "x": 3.1, "distance": 7, "width": 3, "height": 1.2 },
+        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
+      ]
+    },
+    {
+      "at": 0.32,
+      "appear": "stagger",
+      "targets": { "standard": 7 },
+      "lookAt": { "yaw": -35, "pitch": 0 },
+      "walls": [
+        { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },
+        { "x": 3.1, "distance": 7, "width": 3, "height": 1.2 },
+        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
+      ]
+    },
+    {
+      "at": 0.53,
+      "appear": "all",
+      "targets": { "moving": 1 },
+      "lookAt": { "yaw": 90, "pitch": 0 },
+      "walls": [
+        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
       ]
     },
     {
       "at": 1,
-      "appear": "all",
-      "targets": { "standard": 3, "armored": 1, "noShoot": 1 },
+      "appear": "stagger",
+      "targets": { "standard": 5, "armored": 1 },
       "lookAt": null,
       "walls": [
         { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },

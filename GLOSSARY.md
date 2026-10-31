@@ -50,7 +50,7 @@ One stop on the Camera rail with its own fixed set of Targets and one fixed, aut
 _Avoid_: Station, wave, room, checkpoint, stop (say Section; where it sits on the rail is its `at`)
 
 **Look**:
-Where a Section's view points: turned left or right from the Camera rail's direction of travel (yaw) and tilted up or down (pitch). The yaw turns the Section's walls and Targets with the view. It is authored per Section (`lookAt`), and the camera arrives at a Section facing it. With a mouse the player can look around, during Travel too, on top of the Look (ADR 0008). During Travel the Look blends into the next Section's.
+Where a Section's view points: turned left or right from the Camera rail's direction of travel (yaw) and tilted up or down (pitch). The yaw turns the Section's walls and Targets with the view. It is authored per Section (`lookAt`), and the camera arrives at a Section facing it. With a mouse the player can look around, during Travel too, on top of the Look (ADR 0008). During Travel the view turns to follow the Camera rail, then turns to the next Section's Look just before arriving.
 _Avoid_: Camera angle, rotation, lookAt point
 
 ### Targets

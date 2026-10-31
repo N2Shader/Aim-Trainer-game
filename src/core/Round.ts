@@ -1,4 +1,5 @@
-// A Round's way along the Camera rail: runs the current Section's rules, and
+// A Round's way along the Camera rail: glides from the rail start to the first
+// Section, runs the current Section's rules, and
 // once it is Cleared glides the camera to the next Section; after the last
 // one, to the end of the rail, and the Round is finished (ADR 0005, ADR 0006).
 
@@ -73,17 +74,21 @@ export const createRound = (options: RoundOptions): Round => {
     })
   }
 
+  /** Glides to Section `index`, which starts on arrival; false if there is none. */
+  const travelToSection = (index: number): boolean => {
+    const nextSection = level.sections[index]
+    if (!nextSection) return false
+    phase = 'travel'
+    railCamera.travelTo(nextSection.at, getSectionLook(nextSection), () => startSection(index))
+    return true
+  }
+
   const leaveSection = () => {
     onSectionCleared()
     spawner.releaseUpTargets()
     section = null
     phase = 'travel'
-    const nextIndex = sectionIndex + 1
-    const nextSection = level.sections[nextIndex]
-    if (nextSection) {
-      railCamera.travelTo(nextSection.at, getSectionLook(nextSection), () => startSection(nextIndex))
-      return
-    }
+    if (travelToSection(sectionIndex + 1)) return
     // The view turns back to the direction of travel on the way to the rail end.
     railCamera.travelTo(1, ForwardLook, () => {
       phase = 'finished'
@@ -104,8 +109,9 @@ export const createRound = (options: RoundOptions): Round => {
     if (phase === 'section' && sectionConfig) railCamera.placeAt(sectionConfig.at, getSectionLook(sectionConfig))
   }
 
-  startSection(0)
-  placeCameraAtSection()
+  // Every Round starts at the rail start, looking along it, and glides to the first Section.
+  railCamera.placeAt(0, ForwardLook)
+  travelToSection(0)
 
   return {
     update,
