@@ -38,6 +38,8 @@ export interface RailCamera {
   /** Starts a glide to `progress`, ending with `look`; `onArrive` runs from `update` when it gets there. */
   travelTo: (progress: number, look: Readonly<LookAtConfig>, onArrive: () => void) => void
   isTraveling: () => boolean
+  /** Seconds until the current glide arrives; null when not traveling. */
+  getTravelSecondsLeft: () => number | null
   /** Call after the mouse turns the camera: pulls it back within MaxPlayerYaw of the rail's look. */
   limitPlayerTurn: () => void
   update: (stepSeconds: number) => void
@@ -179,6 +181,7 @@ export const createRailCamera = (camera: Camera, rail: Rail, travel: Readonly<Tr
     placeAt,
     travelTo,
     isTraveling: () => onTravelArrive !== null,
+    getTravelSecondsLeft: () => (onTravelArrive ? Math.max(0, travelDuration - travelElapsed) : null),
     limitPlayerTurn,
     update,
   }

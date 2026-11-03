@@ -29,3 +29,11 @@
 
 ## 2026-10-31
 - Level 1 five stops: I moved the first Section from `at` 0 to 0.1 without checking how a Round starts. `createRound` placed the camera straight at the first Section, so the rail's start was skipped. The user caught it. Lesson: when a Level edit moves a Section's `at`, check where the Round's camera starts and ends (`Round.ts`), not only wall clearance.
+
+## 2026-11-02
+- Machine gun model: I swapped the glTF's PBR materials for `MeshBasicMaterial` and copied only the colour map, not `side`. All its materials are double-sided, so culled faces showed as see-through holes. The user caught it in a screenshot. Lesson: when replacing a loaded material, copy every draw setting (`side`, `transparent`, `opacity`, `alphaTest`) and check the glTF's `doubleSided` / `alphaMode` first.
+- Gun render pass: I relied on `renderer.autoClear = false` to keep the world under the gun pass, but three's `WebGLBackground` force-clears whenever `scene.background` is a Color, whatever `autoClear` says. The second pass wiped the world; the user saw only the gun. Lesson: before a multi-pass render, check how the renderer's background step clears (read `WebGLBackground.render`), and use `setClearColor` instead of a Color background.
+
+## 2026-11-03
+- Muzzle flash: I deleted the replaced `MuzzleFlash.ts` with `git rm --cached` + `rm`, which staged the deletion in the user's index. The user commits manually. Lesson: delete files with plain `rm`; never run git commands that touch the index (`git rm`, `git add`) unless asked.
+- Lower/raise session: I edited `CLAUDE.md` with Python `read_text`/`write_text` on Windows. `write_text` turned every `\n` into `\r\n`, so the LF file became CRLF. Caught by `file` before handing over. Lesson: use the Edit tool for doc edits too; if a script must write, pass `newline='\n'` (and `encoding='utf-8'`).

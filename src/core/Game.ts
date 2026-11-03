@@ -8,7 +8,8 @@ import { createEngine } from './Engine'
 import { createEventBus } from './Events'
 import { createGameLoop } from './GameLoop'
 import { createMachineGun } from './MachineGun'
-import { createMuzzleFlash } from './MuzzleFlash'
+import { createKeyboardInput } from './KeyboardInput'
+import { createMachineGunModel } from './MachineGunModel'
 import { createPlayControl } from './PlayControl'
 import { createPointerInput } from './PointerInput'
 import { createRail } from './Rail'
@@ -56,11 +57,16 @@ export const createGame = (
   const shooter = createShooter(engine.camera)
   const scoring = createScoring()
   const machineGun = createMachineGun(level.weapon)
-  const muzzleFlash = createMuzzleFlash(engine.camera)
+  const machineGunModel = createMachineGunModel(engine.camera, engine.renderer)
 
   const timer = createTimer(level.timeLimit)
   let displayedSeconds = Math.ceil(timer.getTimeLeft())
   let isDebugPaused = false
+
+  // R or right-click. No Magazine yet, so a Reload refills nothing (ticket 07); it only blocks Shots while it plays.
+  const requestReload = () => {
+    if (playControl.getStatus() === 'running' && !isDebugPaused) machineGunModel.playReload()
+  }
 
   const input = createPointerInput(canvas, {
     onAim: (x, y) => events.emit('aim', { x, y }),
@@ -69,7 +75,10 @@ export const createGame = (
       if (!playControl.handlePlayPress(pointerType) && !isDebugPaused) machineGun.pullTrigger()
     },
     onTriggerRelease: machineGun.releaseTrigger,
+    onReloadPress: requestReload,
   })
+
+  const keyboard = createKeyboardInput({ onReloadPress: requestReload })
 
   const playControl = createPlayControl({
     camera: engine.camera,
@@ -129,7 +138,7 @@ export const createGame = (
 
   /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
   const fireShot = () => {
-    muzzleFlash.showForShot()
+    machineGunModel.playShot()
     const target = findTargetUnderAim()
     const outcome = target ? round.registerShot(target.sectionTargetIndex) : null
     if (target && outcome) resolveShotOnTarget(target, outcome)
@@ -156,9 +165,12 @@ export const createGame = (
   const update = (stepSeconds: number) => {
     if (playControl.getStatus() !== 'running' || isDebugPaused) return
     timer.tick(stepSeconds)
-    // The Machine gun only fires at a Section, never while the camera travels.
-    if (machineGun.update(stepSeconds) && round.isInSection()) fireShot()
-    muzzleFlash.update(stepSeconds)
+    // The Machine gun only fires at a Section, never while the camera travels. Firing during a
+    // Reload is a Dry fire: nothing fires and it is not a Shot.
+    if (machineGun.update(stepSeconds) && round.isInSection() && !machineGunModel.isReloading()) fireShot()
+    // Lowers the gun for a glide and raises it to arrive ready.
+    machineGunModel.followTravel(railCamera.getTravelSecondsLeft())
+    machineGunModel.update(stepSeconds)
     round.update(stepSeconds)
     spawner.update(stepSeconds)
     if (round.isFinished() || timer.isUp()) {
@@ -183,6 +195,8 @@ export const createGame = (
     rail,
     getCameraProgress: railCamera.getProgress,
     getCameraLook: railCamera.getLook,
+    machineGunModel,
+    ambientLight: engine.ambientLight,
     refreshWorld: () => {
       rail.setPoints(level.rail.points)
       world.placeSectionsOnRail()
@@ -209,7 +223,8 @@ export const createGame = (
     loop.dispose()
     playControl.dispose()
     input.dispose()
-    muzzleFlash.dispose()
+    keyboard.dispose()
+    machineGunModel.dispose()
     pool.dispose()
     world.dispose()
     engine.dispose()

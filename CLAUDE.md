@@ -52,10 +52,10 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 src/
   core/            framework-agnostic game (no Vue imports)
     Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, dispose, debug }; renders at once, the Round runs from the first press
-    Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, resize, pixel-ratio cap
+    Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, ambient light (lights only the gun model), gun camera + gun pass (the gun layer drawn over the world with cleared depth, near 0.01), resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     Rail.ts          Camera rail path: centripetal Catmull-Rom through the rail points, progress 0..1 by distance
-    RailCamera.ts    camera on the rail with the Section's Look; glides between stops with travel speed + easing; during a glide the look turns to forward (200°/s), follows the rail, then turns to the next Look on arrival (two Sections can share a stop); mouse look stays free: rail look + player offset (yaw limited to ±45°), the offset at the Clear fades in 0.3 s
+    RailCamera.ts    camera on the rail with the Section's Look; seconds left of the glide (`getTravelSecondsLeft`); glides between stops with travel speed + easing; during a glide the look turns to forward (200°/s), follows the rail, then turns to the next Look on arrival (two Sections can share a stop); mouse look stays free: rail look + player offset (yaw limited to ±45°), the offset at the Clear fades in 0.3 s
     SectionLook.ts   a Section's Look (ADR 0007): yaw/pitch from the direction of travel, blending
     Easing.ts        easing curves by name (Level JSON picks one)
     Round.ts         Sections in rail order: starts at the rail start and glides to the first, runs the current one, glides to the next when Cleared, then to the rail end
@@ -70,8 +70,13 @@ src/
     TargetFlight.ts  Moving Targets: random legs in the flight area at random speeds
     Shooter.ts       raycast from the camera through the pointer, against walls and up Targets only
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
-    MuzzleFlash.ts   placeholder Shot cue: one pooled quad on the camera, shown per Shot
-    PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair, or the screen centre when locked) + trigger pull/release
+    MuzzleFlashModel.ts the Shot's muzzle flash: a glTF flipbook (`machine_gun_muzzle_flash_test_effect.glb`), played frame by frame per Shot (one visible at a time), hidden between Shots; in an anchor at the barrel tip, on the gun layer
+    MuzzlePoint.ts   finds the barrel tip (front-most face of the gun's rigid meshes, rig +Z) and attaches the flash anchor to that mesh, so it follows recoil and the camera
+    ModelDisposal.ts disposes a loaded glTF's geometries, materials and textures
+    MachineGunModel.ts first-person arms + gun glTF (src/assets/models), a child of the camera so it follows every turn with no per-frame code; on the gun layer (its own render pass); keeps its own PBR materials, lit by the Engine's ambient light; animations in MachineGunAnimations; `machine-gun_compressed_meshopt.glb` (~1.9 MB: KTX2 textures via three's `KTX2Loader`, meshopt geometry via three's `MeshoptDecoder`)
+    MachineGunAnimations.ts the model's mixer: each Shot restarts `ar15_fire`; a Reload plays `ar15_reload` at 2× speed (~2.8 s) and blocks Shots until it ends (Dry fire); during a rail glide `ar15_lower_raise` lowers the gun, holds at its midpoint and raises it to end on arrival; a Reload mid-glide blends in (0.2 s) and skips the raise
+    PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair, or the screen centre when locked) + trigger pull/release; right mouse button (also while left is held) asks for a Reload
+    KeyboardInput.ts desktop keys: R (`KeyR`, no Ctrl/Alt/Meta, no key repeat) asks for a Reload; while the Round runs it plays the reload animation and blocks Shots until it ends (no Magazine yet, ticket 07)
     PointerLockLook.ts mouse free look: three's PointerLockControls, lock / unlock / refused callbacks (ADR 0008)
     PlayControl.ts   Round status: ready -> running <-> paused -> ended; a press plays (mouse: locks first), unlock pauses
     Scoring.ts       score / hits / shots, accuracy
@@ -82,6 +87,7 @@ src/
     DebugTools.ts    entry: mountDebugTools(game.debug) -> dispose
     DebugPanel.ts    tweakpane folders (View, Travel, Rail, Sections, Blockout); Copy buttons, Blockout export
     DebugSectionsFolder.ts the Sections folder: each Section's `at` and Look, "Set to the Scrub view"
+    DebugMachineGunFolder.ts the Machine gun model folder (position, rotation, scale sliders, Reset, Copy) and the ambient light folder (intensity, colour)
     DebugCamera.ts   view modes: play, scrub (mouse wheel along the rail, drag to turn), orbit
     ScrubLookDrag.ts drag on the canvas to turn the Scrub view
     CopyButton.ts    panel button that copies text and says so
@@ -109,6 +115,8 @@ src/
     LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), Results.vue, format.ts
   App.vue          screen flow: opens on game -> results -> (Retry | Try Harder | Levels -> levelSelect -> game)
   main.ts
+public/
+  basis/           three's Basis transcoder (`basis_transcoder.js` / `.wasm`, ~580 KB), fetched by fixed name by `KTX2Loader`; copied from `three/examples/jsm/libs/basis`, re-copy after a three upgrade
 ```
 
 ### Key rules
@@ -133,7 +141,7 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 ### This prototype (done)
 
 - The game opens straight into a Round: Level 1 on Easy for a first-time player, else the last played Level and Difficulty (ticket 04). Level select, with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03), is reached from Results.
-- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), so there are no lights.
+- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`); the only light is one ambient light for the Machine gun model's PBR materials (tunable in `#debug`).
 - Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance, darker at each Standard Target's worth of Hits: 3 damage steps), Bonus (small yellow diamond, 500 points; defined in Level 1 but not placed in a Section yet), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 05, 06, 21 and 22, ADR 0005 and 0006).
 - A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
 - Unstyled HUD: score, time left, accuracy.

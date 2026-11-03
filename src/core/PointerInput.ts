@@ -1,9 +1,20 @@
 // Unified mouse + touch + pen input via Pointer Events. Holding the primary
 // pointer down holds the Machine gun's trigger; aim keeps following it, or
 // stays at the screen centre while the mouse is pointer-locked (ADR 0008).
+// The right mouse button asks for a Reload.
 
 /** `PointerEvent.buttons` bit for the primary button (left mouse, finger, pen tip). */
 const PrimaryButtonMask = 1
+/** `PointerEvent.button` and `buttons` bit for the right mouse button. */
+const SecondaryButton = 2
+const SecondaryButtonMask = 2
+
+/**
+ * The right mouse button went down. With another button already held, Pointer Events
+ * report it as a `pointermove` whose `button` is the one that changed, not a `pointerdown`.
+ */
+const isSecondaryButtonPress = (event: PointerEvent) =>
+  event.pointerType === 'mouse' && event.button === SecondaryButton && (event.buttons & SecondaryButtonMask) !== 0
 
 export interface PointerInputHandlers {
   /** Pointer moved; CSS pixels relative to the canvas. */
@@ -12,6 +23,8 @@ export interface PointerInputHandlers {
   onTriggerPull: (pointerType: string) => void
   /** Pointer lost (up, cancel, left the canvas, tab hidden): stop firing. */
   onTriggerRelease: () => void
+  /** Right mouse button went down: ask for a Reload. */
+  onReloadPress: () => void
 }
 
 /** Normalized device coordinates (-1..1, y up). */
@@ -32,7 +45,7 @@ export interface PointerInput {
 
 export const createPointerInput = (
   canvas: HTMLCanvasElement,
-  { onAim, onTriggerPull, onTriggerRelease }: PointerInputHandlers,
+  { onAim, onTriggerPull, onTriggerRelease, onReloadPress }: PointerInputHandlers,
 ): PointerInput => {
   const aimNdc: AimNdc = { x: 0, y: 0 }
   let firingPointerId: number | null = null
@@ -60,6 +73,7 @@ export const createPointerInput = (
   }
 
   const handlePointerMove = (event: PointerEvent) => {
+    if (isSecondaryButtonPress(event)) onReloadPress()
     // While firing, only the firing pointer aims, so a second finger can't drag the burst.
     if (firingPointerId !== null && event.pointerId !== firingPointerId) return
     updateAim(event)
@@ -68,6 +82,10 @@ export const createPointerInput = (
   }
 
   const handlePointerDown = (event: PointerEvent) => {
+    if (isSecondaryButtonPress(event)) {
+      onReloadPress()
+      return
+    }
     if (!event.isPrimary || event.button !== 0) return
     event.preventDefault()
     updateAim(event)

@@ -1,6 +1,7 @@
-import type { Camera, PerspectiveCamera, Scene } from 'three'
+import type { AmbientLight, Camera, PerspectiveCamera, Scene } from 'three'
 import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { MachineGunModel } from './MachineGunModel'
 import type { Rail } from './Rail'
 
 /** 'ready' waits for the player's first press; 'paused' for a press after the mouse left pointer lock (ADR 0008). */
@@ -71,6 +72,10 @@ export interface GameDebugAccess {
   getCameraProgress: () => number
   /** The gameplay camera's look (yaw and pitch from the direction of travel), per the Round. */
   getCameraLook: () => Readonly<LookAtConfig>
+  /** The first-person Machine gun model on the camera: its placement for the debug sliders. */
+  machineGunModel: Pick<MachineGunModel, 'transform' | 'applyTransform'>
+  /** The scene's only light; it lights just the Machine gun model (everything else is unlit). */
+  ambientLight: AmbientLight
   /** Re-reads `level.rail.points` and each Section's `at` and look, re-places the Sections and puts the camera back at its stop. */
   refreshWorld: () => void
   /** Renders from another camera; null goes back to the gameplay camera. */
