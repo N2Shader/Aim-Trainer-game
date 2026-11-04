@@ -1,7 +1,8 @@
-// Blockout volumes for modelling the world in Blender: boxes that wrap the
-// Camera rail, standing on the ground (layout in BlockoutBoxes). Only their
-// back faces render, so from inside you see the walls of the volume the
-// camera travels through. Debug only, never in the Level JSON.
+// Blockout volumes for modelling the world in Blender: the Hallway's whole boxes,
+// before the game cuts them down to its outer walls (layout in HallwayBoxes). Only
+// their back faces render, so from inside you see the walls of the volume the
+// camera travels through. Debug only; hidden until the panel shows them, because
+// the game's own Hallway walls already stand in the same place.
 
 import {
   BackSide,
@@ -13,26 +14,25 @@ import {
   Mesh,
   MeshBasicMaterial,
 } from 'three'
+import { getHallwayBoxes } from '../core/HallwayBoxes'
+import type { HallwayBox } from '../core/HallwayBoxes'
 import type { GameDebugAccess } from '../core/types'
-import { DefaultBlockoutParams, getBlockoutBoxes } from './BlockoutBoxes'
-import type { BlockoutBox, BlockoutParams } from './BlockoutBoxes'
 
 const FillColor = 0x7c4dff
 const FillOpacity = 0.18
 const EdgeColor = 0xb39dff
 
 export interface RailBlockout {
-  params: BlockoutParams
-  /** Rebuilds the boxes after a param or rail edit. */
+  /** Rebuilds the boxes after a Hallway or rail edit. */
   refresh: () => void
-  getBoxes: () => readonly BlockoutBox[]
+  getBoxes: () => readonly HallwayBox[]
   setVisible: (isVisible: boolean) => void
   dispose: () => void
 }
 
 export const createRailBlockout = (access: GameDebugAccess): RailBlockout => {
-  const params: BlockoutParams = { ...DefaultBlockoutParams }
   const group = new Group()
+  group.visible = false
   // Box sizes change with every edit, so one unit box is scaled per box.
   const boxGeometry = new BoxGeometry(1, 1, 1)
   const edgesGeometry = new EdgesGeometry(boxGeometry)
@@ -48,12 +48,12 @@ export const createRailBlockout = (access: GameDebugAccess): RailBlockout => {
     polygonOffsetUnits: -1,
   })
   const edgeMaterial = new LineBasicMaterial({ color: EdgeColor })
-  let boxes: BlockoutBox[] = []
+  let boxes: HallwayBox[] = []
   access.scene.add(group)
 
   const refresh = () => {
     group.clear()
-    boxes = getBlockoutBoxes(access, params)
+    boxes = getHallwayBoxes(access.rail, access.level.rail.points, access.level.hallway)
     boxes.forEach(({ center, yaw, width, height, length }) => {
       const box = new Group()
       box.position.copy(center)
@@ -78,5 +78,5 @@ export const createRailBlockout = (access: GameDebugAccess): RailBlockout => {
 
   refresh()
 
-  return { params, refresh, getBoxes: () => boxes, setVisible, dispose }
+  return { refresh, getBoxes: () => boxes, setVisible, dispose }
 }

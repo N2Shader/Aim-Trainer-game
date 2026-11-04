@@ -41,6 +41,10 @@ _Avoid_: Game over, end screen
 The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player never moves the camera. With a mouse they turn the view freely at a Section, up to 45° to either side of its Look (ADR 0008); on touch they only aim.
 _Avoid_: Track, spline (implementation term), roller coaster
 
+**Hallway**:
+The walls and ceiling around the Camera rail that enclose a Level's world. Shots land on them and leave Impact marks, but Targets never emerge from them (those are a Section's walls). Each Level sets its layout, and no Difficulty changes it.
+_Avoid_: Blockout (only the #debug boxes it is built from), room, boundary
+
 **Travel**:
 The camera's glide along the Camera rail from a Cleared Section to the next one, at the Level's travel speed and easing. The Timer keeps running during Travel; the Machine gun doesn't fire. With a mouse, the player can still look around.
 _Avoid_: Transition, cutscene
@@ -107,6 +111,14 @@ _Avoid_: Weapon types, loadout, rifle
 
 **Shot**:
 One round fired by the Machine gun, whether it lands or not. Holding fire produces many Shots.
+
+**Tracer**:
+The yellow streak a Shot draws from the Machine gun's muzzle to where the Shot lands. It disappears on reaching a wall or Target. It is only visual: the Shot's Hit or Miss is decided the moment it fires.
+_Avoid_: Bullet, projectile (nothing flies in the rules)
+
+**Impact mark**:
+The mark a Shot leaves where it lands, on a wall, the floor or a Target, placed when its Tracer arrives. Marks stay for the whole Round; those on a Target leave with it. Only visual.
+_Avoid_: Bullet hole (violent framing), decal (implementation term)
 
 **Hit**:
 A Shot that lands on any Target except a No-shoot Target.

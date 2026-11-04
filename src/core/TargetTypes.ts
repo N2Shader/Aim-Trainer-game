@@ -12,6 +12,8 @@ export interface TargetPoolEntry {
   typeId: string
   type: TargetTypeConfig
   capacity: number
+  /** The most Shots that can land on one of these Targets before it leaves. */
+  maxShotsLanding: number
 }
 
 const createTargetSpec = (typeId: string, type: TargetTypeConfig, baseResistance: number): SectionTargetSpec => {
@@ -49,12 +51,14 @@ export const createSectionTargetSpecs = (
 }
 
 /** One entry per type used, sized to the most Targets of that type in one Section. */
-export const getTargetPoolEntries = ({ targetTypes, sections }: LevelConfig): TargetPoolEntry[] =>
+export const getTargetPoolEntries = ({ targetTypes, sections, baseResistance }: LevelConfig): TargetPoolEntry[] =>
   Object.entries(targetTypes)
     .map(([typeId, type]) => ({
       typeId,
       type,
       capacity: Math.max(0, ...sections.map(({ targets }) => targets[typeId] ?? 0)),
+      // A No-shoot Target has no Resistance but leaves on the first Shot.
+      maxShotsLanding: Math.max(1, createTargetSpec(typeId, type, baseResistance).resistance),
     }))
     .filter(({ capacity }) => capacity > 0)
 

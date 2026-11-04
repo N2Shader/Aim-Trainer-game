@@ -89,20 +89,33 @@ const addRailFolder = (pane: Pane, { access, applyWorldEdits }: DebugPanelParts)
   })
 }
 
-const addBlockoutFolder = (pane: Pane, { access, railBlockout }: DebugPanelParts) => {
-  const { params } = railBlockout
-  const folder = pane.addFolder({ title: 'Blockout (boxes for Blender)', expanded: false })
-  const viewParams = { showBlockout: true }
+/** "2, 6" as typed in the panel, to the Level's split points; anything that isn't a number is dropped. */
+const parseSplitPoints = (text: string) =>
+  text
+    .split(',')
+    .map((label) => Number.parseInt(label.trim(), 10))
+    .filter((point) => Number.isInteger(point))
+
+const addBlockoutFolder = (pane: Pane, { access, railBlockout, applyWorldEdits }: DebugPanelParts) => {
+  const { hallway } = access.level
+  const folder = pane.addFolder({ title: 'Hallway (walls, boxes for Blender)', expanded: false })
+  const viewParams = { showBlockout: false, splitPoints: hallway.splitPoints.join(', ') }
   folder
     .addBinding(viewParams, 'showBlockout', { label: 'show boxes' })
     .on('change', ({ value }) => railBlockout.setVisible(value))
-  folder.addBinding(params, 'splitPoints', { label: 'split at points (P#)' })
-  folder.addBinding(params, 'width', { label: 'hallway width (m)', min: 1, max: 60, step: 0.5 })
-  folder.addBinding(params, 'height', { label: 'height (m)', min: 1, max: 30, step: 0.5 })
-  folder.addBinding(params, 'overlap', { label: 'overlap (m)', min: 0, max: 40, step: 0.5 })
-  folder.addBinding(params, 'startPadding', { label: 'start padding (m)', min: 0, max: 30, step: 0.5 })
-  folder.addBinding(params, 'endPadding', { label: 'end padding (m)', min: 0, max: 30, step: 0.5 })
-  folder.on('change', railBlockout.refresh)
+  folder
+    .addBinding(viewParams, 'splitPoints', { label: 'split at points (P#)' })
+    .on('change', ({ value }) => {
+      hallway.splitPoints = parseSplitPoints(value)
+    })
+  folder.addBinding(hallway, 'width', { label: 'width (m)', min: 1, max: 60, step: 0.5 })
+  folder.addBinding(hallway, 'height', { label: 'height (m)', min: 1, max: 30, step: 0.5 })
+  folder.addBinding(hallway, 'overlap', { label: 'overlap (m)', min: 0, max: 40, step: 0.5 })
+  folder.addBinding(hallway, 'startPadding', { label: 'start padding (m)', min: 0, max: 30, step: 0.5 })
+  folder.addBinding(hallway, 'endPadding', { label: 'end padding (m)', min: 0, max: 30, step: 0.5 })
+  // Edits rebuild the game's walls as well as the boxes.
+  folder.on('change', applyWorldEdits)
+  addCopyButton(folder, 'Copy hallway', () => formatJsonProperty('hallway', hallway))
   const exportButton = folder.addButton({ title: 'Export boxes (.glb)' })
   exportButton.on('click', () => {
     void exportBlockoutGlb(railBlockout.getBoxes(), access.level.id).catch((error: unknown) => {

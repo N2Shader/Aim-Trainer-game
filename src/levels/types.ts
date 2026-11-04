@@ -110,6 +110,25 @@ export interface RailConfig {
   points: Vec3Tuple[]
 }
 
+/**
+ * The walls and ceiling around the Camera rail. The rail is split into stretches, and each gets a box
+ * wrapping it; the outer shell of those boxes is the Hallway. Keep it clear of every Section's Spawn points.
+ * Sizes in metres.
+ */
+export interface HallwayConfig {
+  /** Rail points, counted from 1, where one box ends and the next begins. */
+  splitPoints: number[]
+  /** The room around the rail, half on each side. */
+  width: number
+  height: number
+  /** Extra length where neighbouring boxes meet, half on each, so they cover a bend's outer corner. Set it to `width`. */
+  overlap: number
+  /** Extends the first box behind the rail start. */
+  startPadding: number
+  /** Extends the last box past the rail end, e.g. to hold the last Section's walls. */
+  endPadding: number
+}
+
 /** The camera's glide from one Section to the next. */
 export interface TravelConfig {
   /** Average speed in m/s; the easing shapes it. */
@@ -142,6 +161,7 @@ export interface LevelConfig {
   /** By Target type id. Adding a type with an existing behavior is config only. */
   targetTypes: Record<string, TargetTypeConfig>
   rail: RailConfig
+  hallway: HallwayConfig
   travel: TravelConfig
   /** In rail order. After the last one the camera travels to the end of the rail and the Round ends. */
   sections: SectionConfig[]
@@ -162,7 +182,7 @@ export interface TargetTypeTuning {
 }
 
 /**
- * A Difficulty changes a Level's settings, never its layout (rail, Sections, walls),
+ * A Difficulty changes a Level's settings, never its layout (rail, Hallway, Sections, walls),
  * so adding or tuning one stays config only.
  */
 export interface DifficultyOverrides {

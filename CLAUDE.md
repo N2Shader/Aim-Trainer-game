@@ -59,7 +59,10 @@ src/
     SectionLook.ts   a Section's Look (ADR 0007): yaw/pitch from the direction of travel, blending
     Easing.ts        easing curves by name (Level JSON picks one)
     Round.ts         Sections in rail order: starts at the rail start and glides to the first, runs the current one, glides to the next when Cleared, then to the rail end
-    World.ts         one group per Section, placed on the rail and facing its Look's yaw; holds its walls and Targets
+    World.ts         the Hallway, plus one group per Section, placed on the rail and facing its Look's yaw; holds its walls and Targets
+    Hallway.ts       the Hallway's meshes: placeholder walls and ceiling around the rail; they stop Shots and take Impact marks
+    HallwayBoxes.ts  the Hallway's layout: the rail split at chosen points, one box per stretch (also drawn and exported by #debug)
+    HallwayPanels.ts cuts the overlapping boxes down to their outer shell, so no wall stands inside the Hallway (no three)
     Walls.ts         placeholder wall boxes in their Section's frame; they block Shots
     SpawnPoints.ts   Spawn points spaced along the top edge of each wall (no three)
     Section.ts       Section rules (no three): emergence order, random free Spawn point, Resistance, damage steps, Clearing, Section Cleared
@@ -68,7 +71,11 @@ src/
     TargetShapes.ts  placeholder flat shape per Target type
     TargetSpawner.ts shows Section Targets: emerge motion at a Spawn point, Moving flight, Hit / Clear / No-shoot flash, darker colour per damage step
     TargetFlight.ts  Moving Targets: random legs in the flight area at random speeds
-    Shooter.ts       raycast from the camera through the pointer, against walls and up Targets only
+    Shooter.ts       raycast from the camera through the pointer, against the floor, walls and up Targets only; gives the object hit, the world point where the Shot ends and the surface's normal
+    Tracers.ts       the Shots' Tracers: one InstancedMesh over a pool of 32; each flies from the muzzle to the Shot's end point on the fixed step, is drawn touching it once, leaves its Impact mark, then is gone (visual only)
+    ImpactMarks.ts   Impact marks, placed when the Tracer lands: one InstancedMesh for walls and floor, sized for every Shot in a Round so none is replaced; one per Target as a child of its mesh, so marks move and leave with it (cleared when the pooled mesh emerges again)
+    ImpactMarkTexture.ts loads the marks' art (`src/assets/textures/impact-mark.png`, 512×512 with alpha, ~350 KB)
+    TracerMaterial.ts the Tracers' shader: additive yellow oval facing the camera around the Shot's direction, near-white core, brighter towards the head
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
     MuzzleFlashModel.ts the Shot's muzzle flash: a glTF flipbook (`machine_gun_muzzle_flash_test_effect.glb`), played frame by frame per Shot (one visible at a time), hidden between Shots; in an anchor at the barrel tip, on the gun layer
     MuzzlePoint.ts   finds the barrel tip (front-most face of the gun's rigid meshes, rig +Z) and attaches the flash anchor to that mesh, so it follows recoil and the camera
@@ -85,15 +92,14 @@ src/
     types.ts         GameState, GameResults, GameEvents, Game, GameDebugAccess
   debug/           #debug tools, dev server only, never in the build (see Debug mode)
     DebugTools.ts    entry: mountDebugTools(game.debug) -> dispose
-    DebugPanel.ts    tweakpane folders (View, Travel, Rail, Sections, Blockout); Copy buttons, Blockout export
+    DebugPanel.ts    tweakpane folders (View, Travel, Rail, Sections, Hallway); Copy buttons, Blockout export
     DebugSectionsFolder.ts the Sections folder: each Section's `at` and Look, "Set to the Scrub view"
     DebugMachineGunFolder.ts the Machine gun model folder (position, rotation, scale sliders, Reset, Copy) and the ambient light folder (intensity, colour)
     DebugCamera.ts   view modes: play, scrub (mouse wheel along the rail, drag to turn), orbit
     ScrubLookDrag.ts drag on the canvas to turn the Scrub view
     CopyButton.ts    panel button that copies text and says so
     RailHelper.ts    draws the rail, its points and the Section stops
-    RailBlockout.ts  draws the blockout boxes wrapping the rail (back faces only)
-    BlockoutBoxes.ts blockout layout: the rail split at chosen points, one box per stretch, sized from the panel
+    RailBlockout.ts  draws the Hallway's whole boxes (back faces only), hidden until the panel shows them
     BlockoutExport.ts exports the blockout boxes as a .glb for modelling the world in Blender
     CopyJson.ts      formats a config part as a JSON property and copies it
   levels/          data-driven level configs (plain data, no three imports)
@@ -121,7 +127,7 @@ public/
 
 ### Key rules
 
-- **Data-driven levels.** Each Level is a JSON file (`levels/<level>.json`) validated in the editor by `levels/level.schema.json` (ADR 0006): time limit, weapon, Target types (behavior, shape, colour, size, points, Resistance), Camera rail points, travel speed and easing, the Sections (stop on the rail, Look, `stagger` or `all`, Target count per type, walls), and the `difficulties` (Easy, Medium, Hard): partial overrides of the settings, never the layout, applied by `resolveLevelConfig` before the Round starts. Change the schema and `levels/types.ts` together. There is no target Lifetime (ADR 0005). Adding a level, a difficulty, or a Target type built on an existing behavior must be **config only**.
+- **Data-driven levels.** Each Level is a JSON file (`levels/<level>.json`) validated in the editor by `levels/level.schema.json` (ADR 0006): time limit, weapon, Target types (behavior, shape, colour, size, points, Resistance), Camera rail points, the Hallway, travel speed and easing, the Sections (stop on the rail, Look, `stagger` or `all`, Target count per type, walls), and the `difficulties` (Easy, Medium, Hard): partial overrides of the settings, never the layout, applied by `resolveLevelConfig` before the Round starts. Change the schema and `levels/types.ts` together. There is no target Lifetime (ADR 0005). Adding a level, a difficulty, or a Target type built on an existing behavior must be **config only**.
 - **Core never imports Vue.** UI never touches three.js objects. Communication goes through `game.events` (`state`, `aim`, `hit`, `miss`, `sectionCleared`, `end`).
 - **No per-spawn allocations.** Targets come from a pool. Scratch vectors are reused.
 - **Dispose everything.** `Game.dispose()` stops the loop, removes DOM listeners, and disposes geometries, materials, the grid and the renderer (plus `forceContextLoss()`). Each restart remounts `GameView` and creates a fresh game.
@@ -132,7 +138,7 @@ public/
 Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug`); the game opens straight into a Round. `useGame` dynamically imports `debug/DebugTools.ts` only when `import.meta.env.DEV` is true and the hash is `#debug`. Builds replace `DEV` with `false`, so `debug/` and tweakpane stay out of the bundle. Gameplay and UI code never import `debug/` or use `game.debug`.
 
 - **View:** Play (the Round runs once you click the canvas; Esc releases the pointer to use the panel), Scrub (the Round pauses; the mouse wheel moves the camera along the rail and dragging turns the view) and Orbit (the Round pauses; free orbit camera showing the gameplay camera's frustum). Scrub and Orbit release pointer lock and switch off mouse look; back in Play, the Round shows Paused until a click. The rail is drawn in yellow, its points in white and the Section stops in cyan.
-- **Blockout:** boxes that wrap the rail on the ground, rendered back faces only (purple), to block out the world before modelling it. The rail is split at the rail points listed in **split at points** (e.g. `2, 6`), and each stretch gets one box: Level 1 has two for the legs and one for the whole bend. Set the hallway width, height, overlap and start/end padding, then **Export boxes (.glb)** downloads `<levelId>-blockout.glb`: one real-size box per object (scale 1, metres), named `Blockout_01…` in rail order, with its size and rail progress range as custom properties. Import it in Blender with File → Import → glTF 2.0. These params are debug-only and not in the Level JSON.
+- **Hallway / Blockout:** the Hallway folder edits the Level's `hallway` live: the rail is split at the rail points listed in **split at points** (e.g. `2, 6`), and each stretch gets one box wrapping it on the ground (Level 1 has two for the legs and one for the whole bend). The game's walls are those boxes' outer shell. **Copy hallway** copies the settings for the Level JSON. **Show boxes** draws the whole boxes, back faces only (purple). Set the width, height, overlap and start/end padding, then **Export boxes (.glb)** downloads `<levelId>-blockout.glb`: one real-size box per object (scale 1, metres), named `Blockout_01…` in rail order, with its size and rail progress range as custom properties. Import it in Blender with File → Import → glTF 2.0.
 - **Look:** View has the Scrub look's yaw and pitch, plus **Copy "lookAt" of this view** and **Copy new Section here**: a whole Section at the Scrub position and look, with placeholder Targets and walls, to paste into `sections` in rail order. Each Section in Sections has **Set to the Scrub view**, which sets its `at` and look.
 - **Travel / Rail / Sections:** edit speed, easing, rail points and each Section's `at` and look live. Each folder's Copy button copies that part as a JSON property to paste into the Level JSON. Edits change the loaded Level in memory: they survive Retry, and a page reload resets them.
 
@@ -141,9 +147,9 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 ### This prototype (done)
 
 - The game opens straight into a Round: Level 1 on Easy for a first-time player, else the last played Level and Difficulty (ticket 04). Level select, with a single "Level 1" and an Easy / Medium / Hard picker (ticket 03), is reached from Results.
-- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`); the only light is one ambient light for the Machine gun model's PBR materials (tunable in `#debug`).
+- Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). The Hallway (placeholder walls and ceiling, Level JSON `hallway`) encloses the rail. Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`); the only light is one ambient light for the Machine gun model's PBR materials (tunable in `#debug`).
 - Flat Targets that face the camera, one shape and colour per type: Standard (orange square), Armored (blue hexagon, 3× Resistance, darker at each Standard Target's worth of Hits: 3 damage steps), Bonus (small yellow diamond, 500 points; defined in Level 1 but not placed in a Section yet), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 05, 06, 21 and 22, ADR 0005 and 0006).
-- A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall or nothing is a Miss.
+- A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Shot draws a yellow Tracer from the muzzle that disappears on reaching a wall, the floor or a Target and leaves an Impact mark there for the rest of the Round. Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall, the Hallway or the floor is a Miss.
 - Unstyled HUD: score, time left, accuracy.
 - 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → Retry, Try Harder (next Difficulty, hidden on Hard) or Levels. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
 - localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results.
@@ -169,6 +175,10 @@ The v1 scope, non-goals and settled rules are in `.scratch/v1/` (`spec.md` plus 
 - **No premature styling.** Only layout CSS needed for functionality (full-screen canvas, overlay positioning), until a styling ticket says otherwise.
 - No premature optimisation: make it work first.
 - Mobile baseline lives in `index.html` (tap highlight, overscroll, safe-area viewport). Gate every `:hover` rule behind `@media (hover: hover) and (pointer: fine)`.
+
+## Asking the user
+
+Ask every question through an input prompt (the `AskUserQuestion` tool), never as plain text. The user works in the Zed editor.
 
 ## Agent skills
 

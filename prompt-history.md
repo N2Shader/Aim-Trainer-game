@@ -476,3 +476,76 @@ Answers: Full PointerLockControls (free look, overrides rule 4); always open int
 ### Prompt 12
 
 > /verify
+
+## Bullet tracer — 2026-11-04 19:49
+
+### Prompt 1
+
+> I want to implement the tracer of the bullet, colour yellow, we need instance mesh and of course needs to appear only when we shoot in the shooting direction. you can based but not follow blindly this code
+>
+> // quad: position.x ∈ [-0.5, 0.5] across, position.y ∈ [0, 1] along
+> attribute vec3 iStart; attribute vec3 iDir; attribute float iLen;
+> uniform float uWidth; varying vec2 vUv;
+> void main() {
+>   vec3 view = normalize(cameraPosition - iStart);
+>   vec3 side = normalize(cross(iDir, view));
+>   vec3 p = iStart + iDir * (position.y * iLen) + side * (position.x * uWidth);
+>   vUv = position.xy + vec2(0.5, 0.0);
+>   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+> }
+>
+> one important key point here is that, the tracer needs to disappear when hit something this can be the target or a wall. This is important since in the future we will add decal to the bullet hole.
+>
+> Now I'll copy a response that Claude gave to me in another conversation
+>
+> Tracer: a stretched yellow streak flies from the muzzle to the hit point and is gone after about 0.05–0.15 s.
+> Shape: each tracer is a flat strip that always turns its face to the camera but stays lined up with the bullet's direction. It's bright at the front and fades out towards the tail.
+> Rendering: additive blending, with a colour above 1.0 such as vec3(4.0, 2.6, 0.8) so your bloom pass makes it glow. No lights are needed for each bullet.
+> Speed and length: about 300–400 m/s with a 2–4 m streak. Make the streak at least as long as the distance the tracer moves in one frame (speed × dt), otherwise it flickers at low frame rates.
+> Performance: draw all tracers with one InstancedMesh and reuse a pool of about 32. That's one draw call, which suits Poki's low-end and mobile devices.
+
+### Prompt 2
+
+> it look a little squared, and not bright enought should we add bloom post processing what do you think?
+
+### Prompt 3
+
+> it still look squared, and I already stop and run the server again so is not old code.... It needs to be rounded like an oval
+
+### Prompt 4
+
+> Much better, lets reduce it size by half
+
+### Prompt 5
+
+> Perfect what do you need for adding a decal? what should I provide?
+
+### Prompt 6
+
+> Which surfaces get a decal?
+> everything including the floor
+>
+> When does it appear?
+> When the tracer lands
+>
+> How long does it stay?
+> Forever the gameplay is fast and change the view fast no need for fadeout logic, it will clean when the player retry a new lvl of course
+>
+> How big is it?
+> default is good
+
+### Prompt 7
+
+> Add to the claude.md all questions should be inpued by inputs not text, for the zed editor
+
+### Prompt 8
+
+> [Image: impact mark art, a dark round hole with cracks and a light rim on a transparent background] Here is the art for the decal
+
+### Prompt 9
+
+> Question, I can see that the walls, are not getting painted, in fact they are only renderer on debug mode. I'm talking about the boxes that suround the world, why is that?
+
+### Prompt 10
+
+> yes add them with commends on the code, but add the walls on the game I need to see them

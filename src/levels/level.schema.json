@@ -14,6 +14,7 @@
     "staggerInterval",
     "targetTypes",
     "rail",
+    "hallway",
     "travel",
     "sections",
     "difficulties"
@@ -100,6 +101,53 @@
             "$ref": "#/definitions/vec3"
           },
           "description": "World points [x, y, z] the Camera rail passes through, start to end. y is the camera height."
+        }
+      }
+    },
+    "hallway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "splitPoints",
+        "width",
+        "height",
+        "overlap",
+        "startPadding",
+        "endPadding"
+      ],
+      "description": "The walls and ceiling around the Camera rail: the outer shell of one box per rail stretch. Keep it clear of every Section's Spawn points. Sizes in metres.",
+      "properties": {
+        "splitPoints": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Rail points, counted from 1, where one box ends and the next begins."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The room around the rail, half on each side."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "overlap": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Extra length where neighbouring boxes meet, half on each, so they cover a bend's outer corner. Set it to width."
+        },
+        "startPadding": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Extends the first box behind the rail start."
+        },
+        "endPadding": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Extends the last box past the rail end, e.g. to hold the last Section's walls."
         }
       }
     },

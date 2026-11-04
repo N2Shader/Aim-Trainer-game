@@ -61,6 +61,7 @@
       [21.4, 1.7, 25]
     ]
   },
+  "hallway": { "splitPoints": [2, 6], "width": 24, "height": 11, "overlap": 24, "startPadding": 14, "endPadding": 14 },
   "travel": { "speed": 10, "easing": "easeInOutCubic" },
   "difficulties": {
     "easy": {},

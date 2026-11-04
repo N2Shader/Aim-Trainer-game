@@ -3,10 +3,12 @@
 // from creation; the Round runs from the player's first press (PlayControl).
 // Loaded with a dynamic import so three.js is not part of the menu bundle.
 
+import { Vector3 } from 'three'
 import type { LevelConfig } from '../levels/types'
 import { createEngine } from './Engine'
 import { createEventBus } from './Events'
 import { createGameLoop } from './GameLoop'
+import { createImpactMarks } from './ImpactMarks'
 import { createMachineGun } from './MachineGun'
 import { createKeyboardInput } from './KeyboardInput'
 import { createMachineGunModel } from './MachineGunModel'
@@ -23,6 +25,7 @@ import type { Target } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
 import { getSpawnPointSpacing, getTargetPoolEntries } from './TargetTypes'
 import { createTimer } from './Timer'
+import { createTracers } from './Tracers'
 import type {
   Game,
   GameDebugAccess,
@@ -42,8 +45,9 @@ export const createGame = (
   const events = createEventBus<GameEvents>()
   const engine = createEngine(canvas, level.camera)
   const rail = createRail(level.rail.points)
-  const world = createWorld(engine.scene, level.sections, rail, getSpawnPointSpacing(level.targetTypes))
-  const pool = createTargetPool(getTargetPoolEntries(level))
+  const world = createWorld(engine.scene, level, rail, getSpawnPointSpacing(level.targetTypes))
+  const impactMarks = createImpactMarks(engine.scene, level)
+  const pool = createTargetPool(getTargetPoolEntries(level), impactMarks.createLayer)
   const spawner = createTargetSpawner(pool, { targetTypes: level.targetTypes, reducedMotion, random: Math.random })
   const railCamera = createRailCamera(engine.camera, rail, level.travel)
   const round = createRound({
@@ -58,6 +62,8 @@ export const createGame = (
   const scoring = createScoring()
   const machineGun = createMachineGun(level.weapon)
   const machineGunModel = createMachineGunModel(engine.camera, engine.renderer)
+  const tracers = createTracers(engine.scene, impactMarks.placePreparedMark)
+  const scratchMuzzlePoint = new Vector3()
 
   const timer = createTimer(level.timeLimit)
   let displayedSeconds = Math.ceil(timer.getTimeLeft())
@@ -100,11 +106,9 @@ export const createGame = (
 
   const emitState = () => events.emit('state', getState())
 
-  /** The Target under the aim, unless a wall is in front of it. */
-  const findTargetUnderAim = () => {
-    const hitObject = shooter.castRay(input.aimNdc.x, input.aimNdc.y, [...world.wallMeshes, ...pool.getActiveMeshes()])
-    return hitObject ? pool.findTargetByMesh(hitObject) : undefined
-  }
+  /** The Shot's ray at the current aim: it ends on the first wall, floor or Target in its path. */
+  const castShotAtAim = () =>
+    shooter.castShotRay(input.aimNdc.x, input.aimNdc.y, [engine.ground, ...world.wallMeshes, ...pool.getActiveMeshes()])
 
   const registerTargetHit = (points: number) => {
     scoring.registerHit(points)
@@ -139,7 +143,10 @@ export const createGame = (
   /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
   const fireShot = () => {
     machineGunModel.playShot()
-    const target = findTargetUnderAim()
+    const shotRay = castShotAtAim()
+    const target = shotRay.hitObject ? pool.findTargetByMesh(shotRay.hitObject) : undefined
+    const preparedMark = impactMarks.prepareMark(shotRay, target)
+    tracers.fire(machineGunModel.getMuzzleWorldPosition(scratchMuzzlePoint), shotRay.endPoint, preparedMark)
     const outcome = target ? round.registerShot(target.sectionTargetIndex) : null
     if (target && outcome) resolveShotOnTarget(target, outcome)
     else registerMiss()
@@ -168,6 +175,7 @@ export const createGame = (
     // The Machine gun only fires at a Section, never while the camera travels. Firing during a
     // Reload is a Dry fire: nothing fires and it is not a Shot.
     if (machineGun.update(stepSeconds) && round.isInSection() && !machineGunModel.isReloading()) fireShot()
+    tracers.update(stepSeconds)
     // Lowers the gun for a glide and raises it to arrive ready.
     machineGunModel.followTravel(railCamera.getTravelSecondsLeft())
     machineGunModel.update(stepSeconds)
@@ -199,7 +207,7 @@ export const createGame = (
     ambientLight: engine.ambientLight,
     refreshWorld: () => {
       rail.setPoints(level.rail.points)
-      world.placeSectionsOnRail()
+      world.placeOnRail()
       round.placeCameraAtSection()
     },
     setRenderCamera: engine.setRenderCamera,
@@ -225,7 +233,9 @@ export const createGame = (
     input.dispose()
     keyboard.dispose()
     machineGunModel.dispose()
+    tracers.dispose()
     pool.dispose()
+    impactMarks.dispose()
     world.dispose()
     engine.dispose()
     events.clear()

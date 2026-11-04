@@ -6,7 +6,7 @@
 // The .glb (~1.9 MB) has KTX2 (Basis) textures, which KTX2Loader transcodes to a format this GPU
 // supports, and meshopt-compressed geometry, which MeshoptDecoder unpacks on load.
 
-import { MathUtils } from 'three'
+import { MathUtils, Vector3 } from 'three'
 import type { AnimationClip, Mesh, Object3D, PerspectiveCamera, WebGLRenderer } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -26,6 +26,9 @@ const BasisTranscoderPath = `${import.meta.env.BASE_URL}basis/`
 
 const createKtx2LoaderForRenderer = (renderer: WebGLRenderer) =>
   new KTX2Loader().setTranscoderPath(BasisTranscoderPath).detectSupport(renderer)
+
+/** Where Shots leave from, in camera space, until the gun has loaded: roughly where its barrel will be. */
+const FallbackMuzzleInCamera = new Vector3(0.1, -0.15, -0.6)
 
 /** Camera-local placement. Rotation is in degrees, for the #debug sliders. */
 export interface MachineGunModelTransform {
@@ -51,6 +54,8 @@ export interface MachineGunModel
   applyTransform: () => void
   /** Restarts the fire animation and the muzzle flash for one Shot. */
   playShot: () => void
+  /** Writes the barrel tip's current world position into `target` and returns it. */
+  getMuzzleWorldPosition: (target: Vector3) => Vector3
   dispose: () => void
 }
 
@@ -118,7 +123,13 @@ export const createMachineGunModel = (camera: PerspectiveCamera, renderer: WebGL
     muzzleFlash.showForShot()
   }
 
-  const update = (stepSeconds: number) => {
+  // The anchor has a parent only once the gun has loaded and its barrel was found.
+  const getMuzzleWorldPosition = (target: Vector3) =>
+    muzzleFlash.anchor.parent
+      ? muzzleFlash.anchor.getWorldPosition(target)
+      : camera.localToWorld(target.copy(FallbackMuzzleInCamera))
+
+  const update =(stepSeconds: number) => {
     animations?.update(stepSeconds)
     muzzleFlash.update(stepSeconds)
   }
@@ -139,6 +150,7 @@ export const createMachineGunModel = (camera: PerspectiveCamera, renderer: WebGL
     transform,
     applyTransform,
     playShot,
+    getMuzzleWorldPosition,
     playReload: () => animations?.playReload(),
     isReloading: () => animations?.isReloading() ?? false,
     followTravel: (travelSecondsLeft) => animations?.followTravel(travelSecondsLeft),

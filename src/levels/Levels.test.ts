@@ -1,8 +1,10 @@
 // Authoring checks for every Level JSON: the camera never passes through a
-// wall, and every Section has room for its Targets.
+// wall, every Section has room for its Targets, and the Hallway hides none of them.
 
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
+import { getHallwayBoxes } from '../core/HallwayBoxes'
+import { isPointInHallwayBox } from '../core/HallwayPanels'
 import { createRail } from '../core/Rail'
 import { getSectionLook, turnByYaw } from '../core/SectionLook'
 import { getSpawnPointsForWalls, WallDepth } from '../core/SpawnPoints'
@@ -13,6 +15,8 @@ import type { LevelConfig, SectionConfig, WallConfig } from './types'
 
 /** The closest the Camera rail may pass to a wall, in metres. */
 const MinWallClearance = 1
+/** How far inside the Hallway a Spawn point must be, in metres: a Target behind its walls can't be seen or shot. */
+const MinHallwayClearance = 0.5
 const RailSampleCount = 1000
 
 /** Smallest horizontal distance from the rail to a wall of `section`. */
@@ -35,10 +39,31 @@ const getRailClearance = (level: LevelConfig, section: SectionConfig, wall: Wall
 
 const countTargets = ({ targets }: SectionConfig) => Object.values(targets).reduce((sum, count) => sum + count, 0)
 
+/** Every Spawn point of `section` in world space, on the ground. */
+const getSpawnPointsOnGround = (level: LevelConfig, section: SectionConfig) => {
+  const rail = createRail(level.rail.points)
+  const stop = rail.getPointAt(section.at, new Vector3())
+  const ahead = turnByYaw(rail.getForwardAt(section.at, new Vector3()), getSectionLook(section).yaw)
+  const right = new Vector3(-ahead.z, 0, ahead.x)
+  return getSpawnPointsForWalls(section.walls, getSpawnPointSpacing(level.targetTypes)).map(({ x, z }) => ({
+    x: stop.x + right.x * x - ahead.x * z,
+    z: stop.z + right.z * x - ahead.z * z,
+  }))
+}
+
 describe.each(Levels)('$name', (level) => {
   it(`keeps every wall at least ${MinWallClearance} m from the Camera rail`, () => {
     level.sections.forEach((section) =>
       section.walls.forEach((wall) => expect(getRailClearance(level, section, wall)).toBeGreaterThanOrEqual(MinWallClearance)),
+    )
+  })
+
+  it(`keeps every Spawn point at least ${MinHallwayClearance} m inside the Hallway`, () => {
+    const boxes = getHallwayBoxes(createRail(level.rail.points), level.rail.points, level.hallway)
+    level.sections.forEach((section) =>
+      getSpawnPointsOnGround(level, section).forEach((point) =>
+        expect(boxes.some((box) => isPointInHallwayBox(box, point, MinHallwayClearance))).toBe(true),
+      ),
     )
   })
 

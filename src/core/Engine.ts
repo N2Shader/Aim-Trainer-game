@@ -15,7 +15,7 @@ import type { CameraConfig } from '../levels/types'
 const MaxPixelRatio = 2
 /** Aspect the configured FOV is tuned for; narrower screens widen the FOV. */
 const ReferenceAspect = 16 / 9
-/** Covers the whole course: rail and Section walls stay within ±30 m today. */
+/** Covers the whole course: the Hallway stays within ±40 m today. */
 const GroundSize = 120
 const GridDivisions = 120
 const BackgroundColor = 0x0b0f14
@@ -38,6 +38,8 @@ export interface Engine {
   renderer: WebGLRenderer
   /** Lights the Machine gun model's PBR materials; #debug tunes it. */
   ambientLight: AmbientLight
+  /** The floor; Shots land on it. */
+  ground: Mesh
   render: () => void
   /** Renders from another camera (the #debug orbit camera); null goes back to the gameplay camera. */
   setRenderCamera: (camera: Camera | null) => void
@@ -125,5 +127,5 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
     renderer.forceContextLoss()
   }
 
-  return { scene, camera, renderer, ambientLight, render, setRenderCamera, dispose }
+  return { scene, camera, renderer, ambientLight, ground, render, setRenderCamera, dispose }
 }

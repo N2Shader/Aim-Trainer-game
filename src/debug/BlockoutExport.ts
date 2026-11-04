@@ -5,7 +5,7 @@
 
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import type { BlockoutBox } from './BlockoutBoxes'
+import type { HallwayBox } from '../core/HallwayBoxes'
 
 const ExportColor = 0x7c4dff
 const DecimalFactor = 1000
@@ -15,7 +15,7 @@ const roundForExport = (value: number) => Math.round(value * DecimalFactor) / De
 
 const getBoxName = (index: number) => `Blockout_${String(index + 1).padStart(2, '0')}`
 
-const createExportScene = (boxes: readonly BlockoutBox[], material: MeshStandardMaterial) => {
+const createExportScene = (boxes: readonly HallwayBox[], material: MeshStandardMaterial) => {
   const scene = new Scene()
   boxes.forEach((box, index) => {
     const mesh = new Mesh(new BoxGeometry(box.width, box.height, box.length), material)
@@ -50,7 +50,7 @@ const downloadFile = (data: ArrayBuffer, fileName: string) => {
 }
 
 /** Downloads `<levelId>-blockout.glb`. */
-export const exportBlockoutGlb = async (boxes: readonly BlockoutBox[], levelId: string) => {
+export const exportBlockoutGlb = async (boxes: readonly HallwayBox[], levelId: string) => {
   const material = new MeshStandardMaterial({ color: ExportColor, roughness: 1, name: 'Blockout' })
   const scene = createExportScene(boxes, material)
   try {

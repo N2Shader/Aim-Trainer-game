@@ -1,5 +1,6 @@
 import { Color, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import type { BufferGeometry, Object3D } from 'three'
+import type { CreateImpactMarkLayer, ImpactMarkLayer } from './ImpactMarks'
 import { createTargetGeometry } from './TargetShapes'
 import type { TargetPoolEntry } from './TargetTypes'
 
@@ -28,6 +29,10 @@ export interface Target {
   isFlying: boolean
   flightDestination: Vector3
   flightSpeed: number
+  /** The Impact marks on this Target; children of its mesh, cleared when it emerges again. */
+  marks: ImpactMarkLayer
+  /** Times this mesh has emerged, to tell its Targets apart. */
+  emergeCount: number
 }
 
 export interface TargetPool {
@@ -39,7 +44,12 @@ export interface TargetPool {
   dispose: () => void
 }
 
-const createTarget = (typeId: string, geometry: BufferGeometry, color: number): Target => {
+const createTarget = (
+  typeId: string,
+  geometry: BufferGeometry,
+  color: number,
+  createMarks: (parent: Object3D) => ImpactMarkLayer,
+): Target => {
   const mesh = new Mesh(geometry, new MeshBasicMaterial({ color }))
   mesh.visible = false
   return {
@@ -56,6 +66,8 @@ const createTarget = (typeId: string, geometry: BufferGeometry, color: number): 
     isFlying: false,
     flightDestination: new Vector3(),
     flightSpeed: 0,
+    marks: createMarks(mesh),
+    emergeCount: 0,
   }
 }
 
@@ -65,13 +77,17 @@ const createTarget = (typeId: string, geometry: BufferGeometry, color: number): 
  * geometry; each Target owns its material so it can flash on its own. The
  * spawner parents a mesh to its Section's group when it emerges.
  */
-export const createTargetPool = (entries: readonly TargetPoolEntry[]): TargetPool => {
+export const createTargetPool = (
+  entries: readonly TargetPoolEntry[],
+  createMarkLayer: CreateImpactMarkLayer,
+): TargetPool => {
   const geometries = entries.map(({ type }) => createTargetGeometry(type.shape, type.size))
-  const targets = entries.flatMap(({ typeId, type, capacity }, entryIndex) => {
+  const targets = entries.flatMap(({ typeId, type, capacity, maxShotsLanding }, entryIndex) => {
     const geometry = geometries[entryIndex]
     if (!geometry) return []
     const color = new Color(type.color).getHex()
-    return Array.from({ length: capacity }, () => createTarget(typeId, geometry, color))
+    const createMarks = (parent: Object3D) => createMarkLayer(parent, maxShotsLanding)
+    return Array.from({ length: capacity }, () => createTarget(typeId, geometry, color, createMarks))
   })
 
   const targetsByMesh = new Map<Object3D, Target>(targets.map((target) => [target.mesh, target]))
@@ -80,6 +96,8 @@ export const createTargetPool = (entries: readonly TargetPoolEntry[]): TargetPoo
     const target = targets.find((candidate) => candidate.state === 'idle' && candidate.typeId === typeId)
     if (!target) return null
     target.state = 'up'
+    target.emergeCount += 1
+    target.marks.clearMarks()
     target.emergeElapsed = 0
     target.flashTimer = 0
     target.isFlying = false
@@ -100,6 +118,7 @@ export const createTargetPool = (entries: readonly TargetPoolEntry[]): TargetPoo
 
   const dispose = () => {
     targets.forEach((target) => {
+      target.marks.dispose()
       target.mesh.removeFromParent()
       target.mesh.material.dispose()
     })
