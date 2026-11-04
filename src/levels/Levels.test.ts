@@ -76,6 +76,11 @@ describe.each(Levels)('$name', (level) => {
     })
   })
 
+  it('fits its largest Target within the Spawn point spacing, so neighbours never overlap or show past a wall', () => {
+    const largestSize = Math.max(...Object.values(level.targetTypes).map(({ size }) => size)) * (1 + level.targetSizeVariation)
+    expect(largestSize).toBeLessThanOrEqual(getSpawnPointSpacing(level.targetTypes))
+  })
+
   it.each(Difficulties)('declares $name, tuning only fields its Target types have', ({ id }) => {
     const overrides = level.difficulties[id]
     expect(overrides).toBeDefined()

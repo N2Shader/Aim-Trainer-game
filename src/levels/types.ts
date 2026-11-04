@@ -17,7 +17,13 @@ export type EasingName =
   | 'easeInOutSine'
 
 /** Flat placeholder shape. Target types differ by shape and colour together, never colour alone. */
-export type TargetShape = 'square' | 'circle' | 'triangle' | 'diamond' | 'hexagon'
+export type TargetShape = 'square' | 'roundedSquare' | 'circle' | 'triangle' | 'diamond' | 'hexagon'
+
+/** Art a Target type can show on its colour. Each name maps to a file in `core/TargetArt.ts`. */
+export type TargetImage = 'diamondTarget'
+
+/** A set of PBR maps (albedo, normal, ambient occlusion, roughness). Each name maps to files in `core/TargetArt.ts`. */
+export type TargetSurface = 'wornPlate'
 
 /** How a Target type acts. Behaviors are code; Target types are config built on them. */
 export type TargetBehavior = 'static' | 'moving' | 'noShoot'
@@ -26,8 +32,12 @@ interface TargetLookConfig {
   shape: TargetShape
   /** Width (and height) in metres. */
   size: number
-  /** CSS hex colour, e.g. `#ff7a1a`. */
+  /** CSS hex colour, e.g. `#ff7a1a`. With a `surface` or `image`, the base they're drawn on, showing until they load. */
   color: string
+  /** Fills the whole Target, over `color` and under the `image`. A type with art is lit, so it needs the scene's lights. */
+  surface?: TargetSurface
+  /** Art drawn over `color`, centred with a little padding inside the Target's `size`. */
+  image?: TargetImage
 }
 
 interface ShootableTargetConfig {
@@ -158,6 +168,11 @@ export interface LevelConfig {
   baseResistance: number
   /** Seconds between emergences in a `stagger` Section. */
   staggerInterval: number
+  /**
+   * How far each Target's size may differ from its type's, as a fraction either way: 0.1 is ±10%, picked at
+   * every Emergence, for all types. Keep the largest size within the Spawn point spacing (Levels.test checks it).
+   */
+  targetSizeVariation: number
   /** By Target type id. Adding a type with an existing behavior is config only. */
   targetTypes: Record<string, TargetTypeConfig>
   rail: RailConfig

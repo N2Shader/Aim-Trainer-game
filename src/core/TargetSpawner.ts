@@ -8,6 +8,7 @@ import type { TargetTypeConfig } from '../levels/types'
 import { Easings } from './Easing'
 import type { SpawnPoint } from './SpawnPoints'
 import { updateFlight } from './TargetFlight'
+import { showTargetFlashColor, showTargetRestColor } from './TargetMaterial'
 import type { Target, TargetPool } from './TargetPool'
 
 const FlashColor = 0xffffff
@@ -26,6 +27,8 @@ const WallClearance = 0.1
 
 export interface TargetSpawnerOptions {
   targetTypes: Readonly<Record<string, TargetTypeConfig>>
+  /** How far a Target's size may differ from its type's, as a fraction, either way. */
+  sizeVariation: number
   /** Targets appear in place instead of rising out of their wall. */
   reducedMotion: boolean
   random: () => number
@@ -49,7 +52,7 @@ export interface TargetSpawner {
 
 export const createTargetSpawner = (
   pool: TargetPool,
-  { targetTypes, reducedMotion, random }: TargetSpawnerOptions,
+  { targetTypes, sizeVariation, reducedMotion, random }: TargetSpawnerOptions,
 ): TargetSpawner => {
   const emergeDuration = reducedMotion ? 0 : EmergeDuration
 
@@ -59,7 +62,9 @@ export const createTargetSpawner = (
     if (!type) throw new Error(`Section Target ${sectionTargetIndex}: unknown Target type "${typeId}"`)
     const target = pool.acquire(typeId)
     if (!target) throw new Error(`Target pool exhausted for "${typeId}"`)
-    const riseHeight = type.size / 2 + WallClearance
+    const sizeScale = 1 + sizeVariation * (random() * 2 - 1)
+    target.mesh.scale.setScalar(sizeScale)
+    const riseHeight = (type.size * sizeScale) / 2 + WallClearance
     target.sectionTargetIndex = sectionTargetIndex
     target.emergeTo.set(spawnPoint.x, spawnPoint.topY + riseHeight, spawnPoint.z)
     target.emergeFrom.set(spawnPoint.x, spawnPoint.topY - riseHeight, spawnPoint.z)
@@ -90,7 +95,7 @@ export const createTargetSpawner = (
     target.flashTimer -= stepSeconds
     if (target.flashTimer > 0) return
     if (target.state === 'leaving') pool.release(target)
-    else target.mesh.material.color.copy(target.restColor)
+    else showTargetRestColor(target.mesh.material, target.restColor)
   }
 
   const update = (stepSeconds: number) => {
@@ -103,7 +108,7 @@ export const createTargetSpawner = (
 
   const startFlash = (target: Target, color: number, duration: number) => {
     target.flashTimer = duration
-    target.mesh.material.color.setHex(color)
+    showTargetFlashColor(target.mesh.material, color)
   }
 
   const markHit = (target: Target, damageStepFraction: number) => {

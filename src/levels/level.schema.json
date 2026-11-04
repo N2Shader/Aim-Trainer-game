@@ -12,6 +12,7 @@
     "camera",
     "baseResistance",
     "staggerInterval",
+    "targetSizeVariation",
     "targetTypes",
     "rail",
     "hallway",
@@ -75,6 +76,12 @@
       "type": "number",
       "minimum": 0,
       "description": "Seconds between emergences in a 'stagger' Section."
+    },
+    "targetSizeVariation": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 1,
+      "description": "How far each Target's size may differ from its type's, as a fraction either way: 0.1 is ±10%, picked at every Emergence, for all types. Keep the largest size within the Spawn point spacing."
     },
     "targetTypes": {
       "type": "object",
@@ -221,6 +228,7 @@
     "shape": {
       "enum": [
         "square",
+        "roundedSquare",
         "circle",
         "triangle",
         "diamond",
@@ -235,6 +243,18 @@
     "color": {
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "surface": {
+      "enum": [
+        "wornPlate"
+      ],
+      "description": "PBR maps (albedo, normal, ambient occlusion, roughness) filling the whole Target, over its colour and under its image. A type with art is lit, so it needs the scene's lights. Each name maps to files in core/TargetArt.ts."
+    },
+    "image": {
+      "enum": [
+        "diamondTarget"
+      ],
+      "description": "Art centred on top of the type's colour and surface, with a little padding. Each name maps to a file in core/TargetArt.ts."
     },
     "resistanceMultiplier": {
       "type": "number",
@@ -285,6 +305,12 @@
         "color": {
           "$ref": "#/definitions/color"
         },
+        "surface": {
+          "$ref": "#/definitions/surface"
+        },
+        "image": {
+          "$ref": "#/definitions/image"
+        },
         "resistanceMultiplier": {
           "$ref": "#/definitions/resistanceMultiplier"
         },
@@ -319,6 +345,12 @@
         },
         "color": {
           "$ref": "#/definitions/color"
+        },
+        "surface": {
+          "$ref": "#/definitions/surface"
+        },
+        "image": {
+          "$ref": "#/definitions/image"
         },
         "resistanceMultiplier": {
           "$ref": "#/definitions/resistanceMultiplier"
@@ -400,6 +432,12 @@
         },
         "color": {
           "$ref": "#/definitions/color"
+        },
+        "surface": {
+          "$ref": "#/definitions/surface"
+        },
+        "image": {
+          "$ref": "#/definitions/image"
         },
         "timePenalty": {
           "type": "number",

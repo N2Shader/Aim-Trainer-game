@@ -1,17 +1,24 @@
-import { Color, Mesh, MeshBasicMaterial, Vector3 } from 'three'
+import { Color, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, Object3D } from 'three'
 import type { CreateImpactMarkLayer, ImpactMarkLayer } from './ImpactMarks'
+import { createTargetArt } from './TargetArt'
+import type { TargetArt } from './TargetArt'
+import { createTargetMaterial, showTargetRestColor } from './TargetMaterial'
+import type { TargetMaterial } from './TargetMaterial'
 import { createTargetGeometry } from './TargetShapes'
 import type { TargetPoolEntry } from './TargetTypes'
+
+/** A type with art keeps its colour in the texture, so its material adds no tint of its own. */
+const ArtRestColor = 0xffffff
 
 /** `up`: emerging or emerged, shootable. `leaving`: Cleared, or a No-shoot Target that took a Shot; flashing before release. */
 export type TargetState = 'idle' | 'up' | 'leaving'
 
 export interface Target {
-  mesh: Mesh<BufferGeometry, MeshBasicMaterial>
+  mesh: Mesh<BufferGeometry, TargetMaterial>
   /** Target type id from the Level's `targetTypes`; fixed for each pooled mesh. */
   typeId: string
-  /** The type's colour. */
+  /** The type's colour; white for a type with art, whose colour is in the texture. */
   color: number
   /** The colour shown between flashes: the type's colour, darker at each damage step. */
   restColor: Color
@@ -44,13 +51,18 @@ export interface TargetPool {
   dispose: () => void
 }
 
+interface TargetLook {
+  geometry: BufferGeometry
+  color: number
+  art: TargetArt | null
+}
+
 const createTarget = (
   typeId: string,
-  geometry: BufferGeometry,
-  color: number,
+  { geometry, color, art }: TargetLook,
   createMarks: (parent: Object3D) => ImpactMarkLayer,
 ): Target => {
-  const mesh = new Mesh(geometry, new MeshBasicMaterial({ color }))
+  const mesh = new Mesh(geometry, createTargetMaterial(color, art))
   mesh.visible = false
   return {
     mesh,
@@ -82,12 +94,14 @@ export const createTargetPool = (
   createMarkLayer: CreateImpactMarkLayer,
 ): TargetPool => {
   const geometries = entries.map(({ type }) => createTargetGeometry(type.shape, type.size))
+  const arts = entries.map(({ type }) => createTargetArt(type))
   const targets = entries.flatMap(({ typeId, type, capacity, maxShotsLanding }, entryIndex) => {
     const geometry = geometries[entryIndex]
     if (!geometry) return []
-    const color = new Color(type.color).getHex()
+    const art = arts[entryIndex] ?? null
+    const look: TargetLook = { geometry, color: art ? ArtRestColor : new Color(type.color).getHex(), art }
     const createMarks = (parent: Object3D) => createMarkLayer(parent, maxShotsLanding)
-    return Array.from({ length: capacity }, () => createTarget(typeId, geometry, color, createMarks))
+    return Array.from({ length: capacity }, () => createTarget(typeId, look, createMarks))
   })
 
   const targetsByMesh = new Map<Object3D, Target>(targets.map((target) => [target.mesh, target]))
@@ -102,7 +116,7 @@ export const createTargetPool = (
     target.flashTimer = 0
     target.isFlying = false
     target.restColor.setHex(target.color)
-    target.mesh.material.color.copy(target.restColor)
+    showTargetRestColor(target.mesh.material, target.restColor)
     target.mesh.visible = true
     return target
   }
@@ -123,6 +137,7 @@ export const createTargetPool = (
       target.mesh.material.dispose()
     })
     geometries.forEach((geometry) => geometry.dispose())
+    arts.forEach((art) => art?.dispose())
     targetsByMesh.clear()
   }
 

@@ -7,12 +7,15 @@
   "camera": { "fov": 60 },
   "baseResistance": 3,
   "staggerInterval": 0.7,
+  "targetSizeVariation": 0.1,
   "targetTypes": {
     "standard": {
       "behavior": "static",
-      "shape": "square",
+      "shape": "roundedSquare",
       "size": 1,
-      "color": "#ff7a1a",
+      "color": "#68625d",
+      "surface": "wornPlate",
+      "image": "diamondTarget",
       "resistanceMultiplier": 1,
       "points": 100
     },

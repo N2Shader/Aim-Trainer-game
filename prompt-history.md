@@ -549,3 +549,43 @@ Answers: Full PointerLockControls (free look, overrides rule 4); always open int
 ### Prompt 10
 
 > yes add them with commends on the code, but add the walls on the game I need to see them
+
+## Standard Target diamond image — 2026-11-04 22:02
+
+### Prompt 1
+
+> [@diamond-target.svg](file:///C:/Users/Jaime/Downloads/diamond-target.svg) For the normal target let's keep a white bg (#f7f7f7 not pure white) and add that image as a texture.
+
+### Prompt 2
+
+> unmm let's make it less white, intense. and can we have a little padding on the image? on both axis
+>
+> Also let's make the plane a round plane with a sutil border round
+
+### Prompt 3
+
+> let's keep experimenting, let's chnge the white bg, can we make it metal look?
+
+### Prompt 4
+
+> no it doesn't look well, what about cardboard look.
+>
+> Not related but reduce the border round
+
+### Prompt 5
+
+> the round is good but the bg is still looking bad, should I give you another albedo texture?
+
+### Prompt 6
+
+> [Image: albedo texture, a worn dark grey-brown surface with fine scratches and soft blotches]
+
+### Prompt 7
+
+> [Images: a PBR texture set: flat purple-blue normal, near-white, worn grey-brown albedo, dark grey] Replace the existing albedo on png for this new one in jpg and delete the png one.
+>
+> ALso make this to be standard material. Lights will come later
+
+### Prompt 8
+
+> ok last one for this session, it is possible to add a small variation between targets sizes? I refer to all types

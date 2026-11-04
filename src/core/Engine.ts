@@ -22,7 +22,7 @@ const BackgroundColor = 0x0b0f14
 const GroundColor = 0x11161d
 const GridCenterColor = 0x3a7bd5
 const GridLineColor = 0x24303d
-/** Lights only lit materials: the Machine gun model. Everything else is unlit (MeshBasicMaterial). */
+/** Lights only lit materials: the Machine gun model and Targets with art. Everything else is unlit (MeshBasicMaterial). */
 const AmbientLightColor = 0xffffff
 const AmbientLightIntensity = 2
 /** Layer of the Machine gun model: only the gun camera draws it, in its own pass over the world. */
@@ -36,7 +36,7 @@ export interface Engine {
   camera: PerspectiveCamera
   /** Read by loaders that check GPU support (the KTX2 texture loader). */
   renderer: WebGLRenderer
-  /** Lights the Machine gun model's PBR materials; #debug tunes it. */
+  /** Lights the Machine gun model's and Targets' PBR materials; #debug tunes it. */
   ambientLight: AmbientLight
   /** The floor; Shots land on it. */
   ground: Mesh

@@ -48,7 +48,12 @@ export const createGame = (
   const world = createWorld(engine.scene, level, rail, getSpawnPointSpacing(level.targetTypes))
   const impactMarks = createImpactMarks(engine.scene, level)
   const pool = createTargetPool(getTargetPoolEntries(level), impactMarks.createLayer)
-  const spawner = createTargetSpawner(pool, { targetTypes: level.targetTypes, reducedMotion, random: Math.random })
+  const spawner = createTargetSpawner(pool, {
+    targetTypes: level.targetTypes,
+    sizeVariation: level.targetSizeVariation,
+    reducedMotion,
+    random: Math.random,
+  })
   const railCamera = createRailCamera(engine.camera, rail, level.travel)
   const round = createRound({
     level,
