@@ -1,4 +1,4 @@
-import type { ScoreSnapshot } from './types'
+import type { GameResults, ScoreSnapshot } from './types'
 
 export interface Scoring {
   registerHit: (points: number) => void
@@ -8,6 +8,20 @@ export interface Scoring {
 
 export const getAccuracy = (hits: number, shots: number): number =>
   shots === 0 ? 0 : hits / shots
+
+export const createGameResults = (
+  snapshot: ScoreSnapshot,
+  levelId: GameResults['levelId'],
+  difficultyId: GameResults['difficultyId'],
+  timeLeft: number,
+): GameResults => ({
+  ...snapshot,
+  levelId,
+  difficultyId,
+  accuracy: getAccuracy(snapshot.hits, snapshot.shots),
+  timeLeft,
+  finishedAt: Date.now(),
+})
 
 export const createScoring = (): Scoring => {
   let score = 0

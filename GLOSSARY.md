@@ -131,7 +131,7 @@ The number of Shots available before a Reload. Easy has no Magazine (unlimited S
 _Avoid_: Clip, ammo count
 
 **Reload**:
-Refilling the Magazine. Automatic after a short delay on Medium; a deliberate player action on Hard.
+Refilling the Magazine. Automatic after a short delay on Medium, where the player can also start one early with R or right-click; a deliberate player action on Hard. Easy has nothing to reload. It keeps going during Travel.
 
 **Dry fire**:
 Trying to fire while the Magazine is empty or reloading. Nothing fires and it is not a Shot.

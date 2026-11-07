@@ -48,7 +48,7 @@ export const DefaultMachineGunModelTransform: Readonly<MachineGunModelTransform>
 }
 
 export interface MachineGunModel
-  extends Pick<MachineGunAnimations, 'playReload' | 'isReloading' | 'followTravel' | 'update'> {
+  extends Pick<MachineGunAnimations, 'playReload' | 'followTravel' | 'update'> {
   /** Live placement; call `applyTransform` after changing it. */
   transform: MachineGunModelTransform
   applyTransform: () => void
@@ -151,8 +151,7 @@ export const createMachineGunModel = (camera: PerspectiveCamera, renderer: WebGL
     applyTransform,
     playShot,
     getMuzzleWorldPosition,
-    playReload: () => animations?.playReload(),
-    isReloading: () => animations?.isReloading() ?? false,
+    playReload: (reloadSeconds) => animations?.playReload(reloadSeconds),
     followTravel: (travelSecondsLeft) => animations?.followTravel(travelSecondsLeft),
     update,
     dispose,

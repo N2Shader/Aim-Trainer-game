@@ -1,5 +1,6 @@
 // Keyboard input (desktop): R asks for a Reload. Uses the key's position
 // (`KeyR`), so it works on any layout, and skips browser shortcuts like Ctrl+R.
+// The Magazine decides if there is anything to reload.
 
 const ReloadKeyCode = 'KeyR'
 

@@ -72,5 +72,7 @@ export const useGame = (
     game = null
   })
 
-  return { gameState, aimPosition, spikeTouch }
+  const requestReload = () => game?.requestReload()
+
+  return { gameState, aimPosition, requestReload, spikeTouch }
 }

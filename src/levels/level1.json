@@ -68,9 +68,13 @@
   "travel": { "speed": 10, "easing": "easeInOutCubic" },
   "difficulties": {
     "easy": {},
-    "medium": { "staggerInterval": 0.55 },
+    "medium": {
+      "staggerInterval": 0.55,
+      "weapon": { "magazine": { "size": 30, "reload": "automatic", "reloadDelay": 0.5, "reloadSeconds": 2.8 } }
+    },
     "hard": {
       "staggerInterval": 0.4,
+      "weapon": { "magazine": { "size": 20, "reload": "manual", "reloadSeconds": 2.8 } },
       "targetTypes": { "noShoot": { "timePenalty": 10 } }
     }
   },

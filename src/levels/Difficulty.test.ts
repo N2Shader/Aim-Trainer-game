@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getNextDifficultyId, resolveLevelConfig } from './Difficulty'
 import { Level1 } from './level1'
-import type { DifficultyOverrides, LevelConfig } from './types'
+import type { DifficultyOverrides, LevelConfig, MagazineConfig } from './types'
 
 const createLevelWithHard = (hard: DifficultyOverrides): LevelConfig => ({
   ...Level1,
@@ -46,6 +46,12 @@ describe('Difficulty', () => {
     expect(hard.rail).toBe(level.rail)
     expect(hard.sections).toBe(level.sections)
     expect(hard.travel).toBe(level.travel)
+  })
+
+  it("replaces the Level's Magazine with a Difficulty's, keeping the fire rate", () => {
+    const magazine: MagazineConfig = { size: 20, reload: 'manual', reloadSeconds: 2.8 }
+    const hard = resolveLevelConfig(createLevelWithHard({ weapon: { magazine } }), 'hard')
+    expect(hard.weapon).toEqual({ fireRate: 10, magazine })
   })
 
   it('leaves the Level itself on its own settings', () => {

@@ -49,6 +49,9 @@
           "exclusiveMinimum": 0,
           "maximum": 60,
           "description": "Machine gun Shots per second while the trigger is held."
+        },
+        "magazine": {
+          "$ref": "#/definitions/magazine"
         }
       }
     },
@@ -217,6 +220,69 @@
     }
   },
   "definitions": {
+    "magazine": {
+      "description": "Shots available before a Reload. Absent: unlimited Shots.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "size",
+            "reload",
+            "reloadDelay",
+            "reloadSeconds"
+          ],
+          "properties": {
+            "size": {
+              "$ref": "#/definitions/magazineSize"
+            },
+            "reload": {
+              "const": "automatic",
+              "description": "Reloads by itself once empty. The player may also start a Reload early."
+            },
+            "reloadDelay": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Seconds the empty Magazine waits before its Reload starts."
+            },
+            "reloadSeconds": {
+              "$ref": "#/definitions/reloadSeconds"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "size",
+            "reload",
+            "reloadSeconds"
+          ],
+          "properties": {
+            "size": {
+              "$ref": "#/definitions/magazineSize"
+            },
+            "reload": {
+              "const": "manual",
+              "description": "Stays empty until the player reloads."
+            },
+            "reloadSeconds": {
+              "$ref": "#/definitions/reloadSeconds"
+            }
+          }
+        }
+      ]
+    },
+    "magazineSize": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Shots available before a Reload."
+    },
+    "reloadSeconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How long a Reload takes. The reload animation is fitted to it."
+    },
     "vec3": {
       "type": "array",
       "items": {
@@ -562,6 +628,9 @@
           "properties": {
             "fireRate": {
               "$ref": "#/properties/weapon/properties/fireRate"
+            },
+            "magazine": {
+              "$ref": "#/definitions/magazine"
             }
           }
         },

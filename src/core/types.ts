@@ -1,6 +1,7 @@
 import type { AmbientLight, Camera, PerspectiveCamera, Scene } from 'three'
 import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { MachineGunMagazineSnapshot } from './MachineGun'
 import type { MachineGunModel } from './MachineGunModel'
 import type { Rail } from './Rail'
 
@@ -19,6 +20,8 @@ export interface GameState extends ScoreSnapshot {
   timeLeft: number
   /** The mouse turns the camera and the crosshair is the screen centre (ADR 0008). */
   isPointerLocked: boolean
+  /** Null with unlimited Shots. */
+  magazine: MachineGunMagazineSnapshot | null
 }
 
 export interface GameResults extends ScoreSnapshot {
@@ -99,6 +102,8 @@ export interface SpikeTouchAccess {
 export interface Game {
   events: EventBus<GameEvents>
   getState: () => GameState
+  /** The player asks for a Reload (the HUD button). Pressing it is never a Shot. */
+  requestReload: () => void
   dispose: () => void
   debug: GameDebugAccess
   /** SPIKE(01) */

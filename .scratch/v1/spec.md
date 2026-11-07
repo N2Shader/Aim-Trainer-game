@@ -83,8 +83,8 @@ The full game, submitted to Poki:
 | Difficulty | Magazine | Reload |
 |---|---|---|
 | Easy | none (unlimited) | — |
-| Medium | yes | automatic after a short delay |
-| Hard | yes | manual: a large HUD Reload button in a bottom corner, or right-click on desktop |
+| Medium | yes | automatic after a short delay; on desktop, R or right-click can start one early |
+| Hard | yes | manual: a large HUD Reload button in a bottom corner, or R or right-click on desktop |
 
 - Pressing the Reload button is never a Shot.
 - Firing while empty or reloading is a Dry fire: an empty click, and the Reload button pulses on Hard.

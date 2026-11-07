@@ -1,6 +1,6 @@
 // The Machine gun model's animations, on one mixer:
 // - `ar15_fire`: restarted by every Shot.
-// - `ar15_reload`: a Reload, at ReloadSpeed. Game blocks Shots while it plays (`isReloading`).
+// - `ar15_reload`: a Reload, fitted to its length. Only visual: the Magazine decides when it ends.
 // - `ar15_lower_raise`: while the camera travels. Its first half lowers the gun and holds at
 //   the midpoint; its second half raises it, started so it ends on arrival. A Reload during
 //   the glide blends in over the lowered gun and ends with it up, so the raise is skipped.
@@ -12,8 +12,6 @@ import type { AnimationAction, AnimationClip, Object3D } from 'three'
 const FireClipName = 'ar15_fire'
 const ReloadClipName = 'ar15_reload'
 const LowerRaiseClipName = 'ar15_lower_raise'
-/** Playback speed of the reload animation: 2× turns its 5.6 s into ~2.8 s. */
-const ReloadSpeed = 2
 /** Seconds a Reload or a lowering blends in over the pose before it, so switches don't snap. */
 const BlendSeconds = 0.2
 /** Where `ar15_lower_raise` holds the lowered gun, as a fraction of its length. */
@@ -24,10 +22,8 @@ type LowerRaisePhase = 'raised' | 'lowering' | 'lowered' | 'raising'
 export interface MachineGunAnimations {
   /** Restarts the fire animation for one Shot. */
   playShot: () => void
-  /** Plays the reload animation; ignored while one is already playing. */
-  playReload: () => void
-  /** True while the reload animation plays; the Machine gun can't fire until it ends. */
-  isReloading: () => boolean
+  /** Plays the reload animation, fitted to `reloadSeconds`; ignored while one is already playing. */
+  playReload: (reloadSeconds: number) => void
   /** Call every step before `update`: seconds until the camera arrives, or null at a Section. */
   followTravel: (travelSecondsLeft: number | null) => void
   update: (stepSeconds: number) => void
@@ -56,7 +52,6 @@ export const createMachineGunAnimations = (root: Object3D, clips: readonly Anima
   const mixer = new AnimationMixer(root)
   const fireAction = createOneShotAction(mixer, root, clips, FireClipName)
   const reloadAction = createOneShotAction(mixer, root, clips, ReloadClipName)
-  reloadAction?.setEffectiveTimeScale(ReloadSpeed)
   const lowerRaiseAction = createOneShotAction(mixer, root, clips, LowerRaiseClipName)
   const actions = [fireAction, reloadAction, lowerRaiseAction].filter(
     (action): action is AnimationAction => action !== null,
@@ -89,8 +84,9 @@ export const createMachineGunAnimations = (root: Object3D, clips: readonly Anima
     fireAction.reset().play()
   }
 
-  const playReload = () => {
+  const playReload = (reloadSeconds: number) => {
     if (!reloadAction || isReloading()) return
+    reloadAction.setEffectiveTimeScale(reloadAction.getClip().duration / reloadSeconds)
     blendTo(reloadAction)
     // The Reload ends with the gun up, so a glide's raise is no longer needed.
     lowerRaisePhase = 'raised'
@@ -142,5 +138,5 @@ export const createMachineGunAnimations = (root: Object3D, clips: readonly Anima
     mixer.uncacheRoot(root)
   }
 
-  return { playShot, playReload, isReloading, followTravel, update, dispose }
+  return { playShot, playReload, followTravel, update, dispose }
 }

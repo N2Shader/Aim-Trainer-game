@@ -151,10 +151,33 @@ export interface CameraConfig {
   fov: number
 }
 
+interface MagazineBaseConfig {
+  /** Shots available before a Reload. */
+  size: number
+  /** How long a Reload takes, in seconds. The reload animation is fitted to it. */
+  reloadSeconds: number
+}
+
+/** Reloads by itself once empty. The player may also start a Reload early. */
+export interface AutomaticMagazineConfig extends MagazineBaseConfig {
+  reload: 'automatic'
+  /** Seconds the empty Magazine waits before its Reload starts. */
+  reloadDelay: number
+}
+
+/** Stays empty until the player reloads. */
+export interface ManualMagazineConfig extends MagazineBaseConfig {
+  reload: 'manual'
+}
+
+export type MagazineConfig = AutomaticMagazineConfig | ManualMagazineConfig
+
 /** Tuning for the Machine gun, the game's only weapon (ADR 0004). */
 export interface WeaponConfig {
   /** Shots per second while the trigger is held. At most 60: one Shot per fixed step. */
   fireRate: number
+  /** Absent: unlimited Shots. */
+  magazine?: MagazineConfig
 }
 
 export interface LevelConfig {

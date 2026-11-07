@@ -51,7 +51,7 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 ```
 src/
   core/            framework-agnostic game (no Vue imports)
-    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, dispose, debug }; renders at once, the Round runs from the first press
+    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, requestReload, dispose, debug }; renders at once, the Round runs from the first press
     Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, ambient light (lights the gun model and Targets with art), gun camera + gun pass (the gun layer drawn over the world with cleared depth, near 0.01), resize, pixel-ratio cap
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
     Rail.ts          Camera rail path: centripetal Catmull-Rom through the rail points, progress 0..1 by distance
@@ -78,17 +78,20 @@ src/
     ImpactMarks.ts   Impact marks, placed when the Tracer lands: one InstancedMesh for walls and floor, sized for every Shot in a Round so none is replaced; one per Target as a child of its mesh, so marks move and leave with it (cleared when the pooled mesh emerges again)
     ImpactMarkTexture.ts loads the marks' art (`src/assets/textures/impact-mark.png`, 512×512 with alpha, ~350 KB)
     TracerMaterial.ts the Tracers' shader: additive yellow oval facing the camera around the Shot's direction, near-white core, brighter towards the head
-    MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate`
+    MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate` while its Magazine allows; Dry fire once per pull, never at the fire rate; no Shots or Dry fire during Travel, but a Reload goes on
+    Magazine.ts      the ammo state machine (no three): ready -> empty -> reloading -> ready; automatic Reload after `reloadDelay` or manual, early Reload allowed; no config means unlimited Shots
+    ShotOutcomes.ts  what a resolved Shot does: the Target's reaction, Score, Time penalty, `hit` / `miss` events
+    MachineGunSound.ts the Shot's sound on plain Web Audio (`src/assets/audio/lmg_fire01.mp3`, ~2 s, 79 KB): one decoded buffer, each Shot fades the one before it so sounds never stack (ADR 0004) and varies slightly in pitch and loudness; a synthesized placeholder tick for Dry fire (ticket 11 replaces it); unlocks on the player's first press
     MuzzleFlashModel.ts the Shot's muzzle flash: a glTF flipbook (`machine_gun_muzzle_flash_test_effect.glb`), played frame by frame per Shot (one visible at a time), hidden between Shots; in an anchor at the barrel tip, on the gun layer
     MuzzlePoint.ts   finds the barrel tip (front-most face of the gun's rigid meshes, rig +Z) and attaches the flash anchor to that mesh, so it follows recoil and the camera
     ModelDisposal.ts disposes a loaded glTF's geometries, materials and textures
     MachineGunModel.ts first-person arms + gun glTF (src/assets/models), a child of the camera so it follows every turn with no per-frame code; on the gun layer (its own render pass); keeps its own PBR materials, lit by the Engine's ambient light; animations in MachineGunAnimations; `machine-gun_compressed_meshopt.glb` (~1.9 MB: KTX2 textures via three's `KTX2Loader`, meshopt geometry via three's `MeshoptDecoder`)
-    MachineGunAnimations.ts the model's mixer: each Shot restarts `ar15_fire`; a Reload plays `ar15_reload` at 2× speed (~2.8 s) and blocks Shots until it ends (Dry fire); during a rail glide `ar15_lower_raise` lowers the gun, holds at its midpoint and raises it to end on arrival; a Reload mid-glide blends in (0.2 s) and skips the raise
+    MachineGunAnimations.ts the model's mixer: each Shot restarts `ar15_fire`; a Reload plays `ar15_reload` fitted to the Magazine's `reloadSeconds` (only visual: the Magazine blocks Shots); during a rail glide `ar15_lower_raise` lowers the gun, holds at its midpoint and raises it to end on arrival; a Reload mid-glide blends in (0.2 s) and skips the raise
     PointerInput.ts  Pointer Events (mouse/touch/pen): aim (crosshair, or the screen centre when locked) + trigger pull/release; right mouse button (also while left is held) asks for a Reload
-    KeyboardInput.ts desktop keys: R (`KeyR`, no Ctrl/Alt/Meta, no key repeat) asks for a Reload; while the Round runs it plays the reload animation and blocks Shots until it ends (no Magazine yet, ticket 07)
+    KeyboardInput.ts desktop keys: R (`KeyR`, no Ctrl/Alt/Meta, no key repeat) asks for a Reload while the Round runs; the Magazine decides if there is anything to reload
     PointerLockLook.ts mouse free look: three's PointerLockControls, lock / unlock / refused callbacks (ADR 0008)
     PlayControl.ts   Round status: ready -> running <-> paused -> ended; a press plays (mouse: locks first), unlock pauses
-    Scoring.ts       score / hits / shots, accuracy
+    Scoring.ts       score / hits / shots, accuracy, the Round's GameResults
     Timer.ts         the Round's Timer: countdown and Time penalty, never below 0 (no three)
     Events.ts        tiny typed event bus
     types.ts         GameState, GameResults, GameEvents, Game, GameDebugAccess
@@ -120,7 +123,7 @@ src/
     useGame.ts       bridges core events -> Vue refs, creates/disposes the game with the component
     useStorage.ts    shared reactive save data (selected level and Difficulty, Best per Level × Difficulty, last results)
   ui/
-    LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), Results.vue, format.ts
+    LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), ReloadButton.vue (manual Reload, pulses on Dry fire), Results.vue, format.ts
   App.vue          screen flow: opens on game -> results -> (Retry | Try Harder | Levels -> levelSelect -> game)
   main.ts
 public/
@@ -152,7 +155,8 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 - Camera rail from the user's SVG sketch (an inverted U with rounded corners, ~115 m, 7 points). Level 1 has 5 Sections along it (the first two share a stop, facing right then left). Each Round starts at the rail start and glides to the first Section once it begins. When a Section is Cleared, the camera glides to the next one (travel speed and easing from the JSON). After the last one it goes to the end of the rail and the Round ends (ADR 0006). The Hallway (placeholder walls and ceiling, Level JSON `hallway`) encloses the rail. Ground plane + `GridHelper`. Unlit (`MeshBasicMaterial`), except the PBR materials of the Machine gun model and Targets with art; the only light is one ambient light for them (tunable in `#debug`).
 - Flat Targets that face the camera, one shape and colour per type: Standard (worn grey plate rounded square with a red diamond image, lit), Armored (blue hexagon, 3× Resistance, darker at each Standard Target's worth of Hits: 3 damage steps), Bonus (small yellow diamond, 500 points; defined in Level 1 but not placed in a Section yet), No-shoot (green circle: a Shot on it is a Miss and a Time penalty, and it leaves with a red flash; it never holds back Emergence, giving way when every Spawn point is taken) and Moving (magenta triangle, flies around the view). They emerge at a random free Spawn point behind a placeholder wall, `stagger` or `all` at once per Section, and stay until Cleared (tickets 05, 06, 21 and 22, ADR 0005 and 0006).
 - A Round waits for a first press ("Click or tap when ready to begin"), which never fires. With a mouse that press locks the pointer: the mouse turns the view and the crosshair is the screen centre. Esc pauses ("Paused. Click to resume"), with both messages over a dimmed overlay (ADR 0008). On touch, the view is fixed and the crosshair follows the finger. Holding fire shoots the automatic Machine gun at its fire rate, one raycast per Shot (ticket 20, ADR 0004). Each Shot draws a yellow Tracer from the muzzle that disappears on reaching a wall, the floor or a Target and leaves an Impact mark there for the rest of the Round. Each Hit flashes the Target; the clearing Hit removes it with a white flash and adds its points. A Shot on a wall, the Hallway or the floor is a Miss.
-- Unstyled HUD: score, time left, accuracy.
+- Unstyled HUD: score, time left, accuracy, and the Magazine's Shots left on Medium and Hard.
+- Ammo per Difficulty (ticket 07, Level JSON `weapon.magazine`). Easy has unlimited Shots. Medium has a Magazine that reloads by itself after `reloadDelay`; R or right-click can start one early. Hard has a Magazine that stays empty until the player reloads with R, right-click or, on touch devices of any size (`pointer: coarse`), the Reload button, which shows bottom left while the Round runs (provisional until ticket 01 picks the corner). With a mouse there is no button; the HUD's Magazine line ends with "R to reload" while there is something to refill. Firing while empty or reloading is a Dry fire: never a Shot, one tick per pull, and on Hard the button pulses until the Reload ends. A press on the button never reaches the trigger.
 - 60 s round (or until every Section is Cleared) → results (score, time left, accuracy, best) → Retry, Try Harder (next Difficulty, hidden on Hard) or Levels. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
 - localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results.
 

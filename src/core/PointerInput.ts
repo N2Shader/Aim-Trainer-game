@@ -86,7 +86,9 @@ export const createPointerInput = (
       onReloadPress()
       return
     }
-    if (!event.isPrimary || event.button !== 0) return
+    // Not `isPrimary`: a thumb on the HUD's Reload button is the primary touch, and a finger on the canvas must still fire.
+    const isAnotherPointerFiring = firingPointerId !== null && firingPointerId !== event.pointerId
+    if (isAnotherPointerFiring || event.button !== 0) return
     event.preventDefault()
     updateAim(event)
     firingPointerId = event.pointerId

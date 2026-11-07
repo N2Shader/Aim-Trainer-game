@@ -12,16 +12,16 @@ import { createImpactMarks } from './ImpactMarks'
 import { createMachineGun } from './MachineGun'
 import { createKeyboardInput } from './KeyboardInput'
 import { createMachineGunModel } from './MachineGunModel'
+import { createMachineGunSound } from './MachineGunSound'
 import { createPlayControl } from './PlayControl'
 import { createPointerInput } from './PointerInput'
 import { createRail } from './Rail'
 import { createRailCamera } from './RailCamera'
 import { createRound } from './Round'
-import { createScoring, getAccuracy } from './Scoring'
-import type { ShotOutcome } from './Section'
+import { createGameResults, createScoring } from './Scoring'
 import { createShooter } from './Shooter'
+import { createShotOutcomes } from './ShotOutcomes'
 import { createTargetPool } from './TargetPool'
-import type { Target } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
 import { getSpawnPointSpacing, getTargetPoolEntries } from './TargetTypes'
 import { createTimer } from './Timer'
@@ -31,7 +31,6 @@ import type {
   GameDebugAccess,
   GameEvents,
   GameOptions,
-  GameResults,
   GameState,
   SpikeTouchAccess,
 } from './types'
@@ -65,18 +64,24 @@ export const createGame = (
   })
   const shooter = createShooter(engine.camera)
   const scoring = createScoring()
-  const machineGun = createMachineGun(level.weapon)
+  const machineGun = createMachineGun(level.weapon, {
+    onDryFire: () => machineGunSound.playDryFire(),
+    onReloadStart: (reloadSeconds) => machineGunModel.playReload(reloadSeconds),
+    onMagazineChange: () => emitState(),
+  })
   const machineGunModel = createMachineGunModel(engine.camera, engine.renderer)
+  const machineGunSound = createMachineGunSound()
   const tracers = createTracers(engine.scene, impactMarks.placePreparedMark)
   const scratchMuzzlePoint = new Vector3()
 
   const timer = createTimer(level.timeLimit)
+  const shotOutcomes = createShotOutcomes({ targetTypes: level.targetTypes, events, scoring, spawner, timer })
   let displayedSeconds = Math.ceil(timer.getTimeLeft())
   let isDebugPaused = false
 
-  // R or right-click. No Magazine yet, so a Reload refills nothing (ticket 07); it only blocks Shots while it plays.
+  // R, right-click or the HUD button.
   const requestReload = () => {
-    if (playControl.getStatus() === 'running' && !isDebugPaused) machineGunModel.playReload()
+    if (playControl.getStatus() === 'running' && !isDebugPaused) machineGun.requestReload()
   }
 
   const input = createPointerInput(canvas, {
@@ -106,6 +111,7 @@ export const createGame = (
     status: playControl.getStatus(),
     timeLeft: timer.getTimeLeft(),
     isPointerLocked: playControl.isPointerLocked(),
+    magazine: machineGun.getMagazineSnapshot(),
     ...scoring.getSnapshot(),
   })
 
@@ -115,61 +121,24 @@ export const createGame = (
   const castShotAtAim = () =>
     shooter.castShotRay(input.aimNdc.x, input.aimNdc.y, [engine.ground, ...world.wallMeshes, ...pool.getActiveMeshes()])
 
-  const registerTargetHit = (points: number) => {
-    scoring.registerHit(points)
-    events.emit('hit', { points })
-  }
-
-  const registerMiss = () => {
-    scoring.registerMiss()
-    events.emit('miss', undefined)
-  }
-
-  const applyNoShootPenalty = (typeId: string) => {
-    const type = level.targetTypes[typeId]
-    if (type?.behavior === 'noShoot') timer.applyTimePenalty(type.timePenalty)
-  }
-
-  const resolveShotOnTarget = (target: Target, outcome: ShotOutcome) => {
-    if (outcome.kind === 'noShoot') {
-      // A Shot on a No-shoot Target is a Miss (glossary). The Target leaves, so a burst costs one Time penalty.
-      spawner.markNoShootHit(target)
-      applyNoShootPenalty(target.typeId)
-      registerMiss()
-    } else if (outcome.kind === 'cleared') {
-      spawner.markCleared(target)
-      registerTargetHit(outcome.points)
-    } else {
-      spawner.markHit(target, outcome.damageStepFraction)
-      registerTargetHit(0)
-    }
-  }
-
   /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
   const fireShot = () => {
     machineGunModel.playShot()
+    machineGunSound.playShot()
     const shotRay = castShotAtAim()
     const target = shotRay.hitObject ? pool.findTargetByMesh(shotRay.hitObject) : undefined
     const preparedMark = impactMarks.prepareMark(shotRay, target)
     tracers.fire(machineGunModel.getMuzzleWorldPosition(scratchMuzzlePoint), shotRay.endPoint, preparedMark)
     const outcome = target ? round.registerShot(target.sectionTargetIndex) : null
-    if (target && outcome) resolveShotOnTarget(target, outcome)
-    else registerMiss()
+    if (target && outcome) shotOutcomes.resolveShotOnTarget(target, outcome)
+    else shotOutcomes.registerMiss()
     emitState()
   }
 
   const finishRound = () => {
     playControl.end()
     loop.stop()
-    const snapshot = scoring.getSnapshot()
-    const results: GameResults = {
-      ...snapshot,
-      levelId: level.id,
-      difficultyId,
-      accuracy: getAccuracy(snapshot.hits, snapshot.shots),
-      timeLeft: timer.getTimeLeft(),
-      finishedAt: Date.now(),
-    }
+    const results = createGameResults(scoring.getSnapshot(), level.id, difficultyId, timer.getTimeLeft())
     emitState()
     events.emit('end', results)
   }
@@ -177,9 +146,8 @@ export const createGame = (
   const update = (stepSeconds: number) => {
     if (playControl.getStatus() !== 'running' || isDebugPaused) return
     timer.tick(stepSeconds)
-    // The Machine gun only fires at a Section, never while the camera travels. Firing during a
-    // Reload is a Dry fire: nothing fires and it is not a Shot.
-    if (machineGun.update(stepSeconds) && round.isInSection() && !machineGunModel.isReloading()) fireShot()
+    // The Machine gun only fires at a Section, never while the camera travels.
+    if (machineGun.update(stepSeconds, round.isInSection())) fireShot()
     tracers.update(stepSeconds)
     // Lowers the gun for a glide and raises it to arrive ready.
     machineGunModel.followTravel(railCamera.getTravelSecondsLeft())
@@ -238,6 +206,7 @@ export const createGame = (
     input.dispose()
     keyboard.dispose()
     machineGunModel.dispose()
+    machineGunSound.dispose()
     tracers.dispose()
     pool.dispose()
     impactMarks.dispose()
@@ -249,5 +218,5 @@ export const createGame = (
   // Renders the rail start behind the "ready" prompt; `update` holds the Round until the first press.
   loop.start()
 
-  return { events, getState, dispose, debug, spikeTouch }
+  return { events, getState, requestReload, dispose, debug, spikeTouch }
 }

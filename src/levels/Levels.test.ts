@@ -9,7 +9,7 @@ import { createRail } from '../core/Rail'
 import { getSectionLook, turnByYaw } from '../core/SectionLook'
 import { getSpawnPointsForWalls, WallDepth } from '../core/SpawnPoints'
 import { getSpawnPointSpacing } from '../core/TargetTypes'
-import { Difficulties } from './Difficulty'
+import { Difficulties, resolveLevelConfig } from './Difficulty'
 import { Levels } from './index'
 import type { LevelConfig, SectionConfig, WallConfig } from './types'
 
@@ -89,5 +89,17 @@ describe.each(Levels)('$name', (level) => {
       expect(type, `unknown Target type "${typeId}"`).toBeDefined()
       Object.keys(tuning).forEach((field) => expect(type, `"${typeId}" has no "${field}"`).toHaveProperty(field))
     })
+  })
+
+  it('has unlimited Shots on Easy', () => {
+    expect(resolveLevelConfig(level, 'easy').weapon.magazine).toBeUndefined()
+  })
+
+  it('has a Magazine with automatic Reload on Medium', () => {
+    expect(resolveLevelConfig(level, 'medium').weapon.magazine?.reload).toBe('automatic')
+  })
+
+  it('has a Magazine with manual Reload on Hard', () => {
+    expect(resolveLevelConfig(level, 'hard').weapon.magazine?.reload).toBe('manual')
   })
 })
