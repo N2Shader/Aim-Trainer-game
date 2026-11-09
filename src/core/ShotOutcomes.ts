@@ -1,8 +1,10 @@
 // What a resolved Shot does to the Round: the Target's reaction, the Score, the
-// Time penalty and the `hit` / `miss` events. Every Shot ends in exactly one of them.
+// Time penalty, the `hit` / `miss` events and the Target's sound (a Miss on a surface is silent).
+// Every Shot ends in exactly one of them.
 
 import type { LevelConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { GameSounds } from './GameSounds'
 import type { Scoring } from './Scoring'
 import type { ShotOutcome } from './Section'
 import type { Target } from './TargetPool'
@@ -16,15 +18,24 @@ export interface ShotOutcomesOptions {
   scoring: Scoring
   spawner: TargetSpawner
   timer: Timer
+  sounds: Pick<GameSounds, 'playHit' | 'playClear' | 'playNoShoot'>
 }
 
 export interface ShotOutcomes {
+  /** A Shot on a wall, the Hallway or the floor. */
   registerMiss: () => void
   resolveShotOnTarget: (target: Target, outcome: ShotOutcome) => void
 }
 
-export const createShotOutcomes = ({ targetTypes, events, scoring, spawner, timer }: ShotOutcomesOptions): ShotOutcomes => {
-  const registerTargetHit = (points: number) => {
+export const createShotOutcomes = ({
+  targetTypes,
+  events,
+  scoring,
+  spawner,
+  timer,
+  sounds,
+}: ShotOutcomesOptions): ShotOutcomes => {
+  const countTargetHit = (points: number) => {
     scoring.registerHit(points)
     events.emit('hit', { points })
   }
@@ -45,12 +56,15 @@ export const createShotOutcomes = ({ targetTypes, events, scoring, spawner, time
       spawner.markNoShootHit(target)
       applyNoShootPenalty(target.typeId)
       registerMiss()
+      sounds.playNoShoot()
     } else if (outcome.kind === 'cleared') {
       spawner.markCleared(target)
-      registerTargetHit(outcome.points)
+      countTargetHit(outcome.points)
+      sounds.playClear()
     } else {
       spawner.markHit(target, outcome.damageStepFraction)
-      registerTargetHit(0)
+      countTargetHit(0)
+      sounds.playHit()
     }
   }
 

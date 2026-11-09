@@ -22,8 +22,8 @@ export type TargetShape = 'square' | 'roundedSquare' | 'circle' | 'triangle' | '
 /** Art a Target type can show on its colour. Each name maps to a file in `core/TargetArt.ts`. */
 export type TargetImage = 'diamondTarget'
 
-/** A set of PBR maps (albedo, normal, ambient occlusion, roughness). Each name maps to files in `core/TargetArt.ts`. */
-export type TargetSurface = 'wornPlate'
+/** A set of PBR maps (albedo and roughness; normal and ambient occlusion optional). Each name maps to files in `core/TargetArt.ts`. */
+export type TargetSurface = 'cardboard'
 
 /** How a Target type acts. Behaviors are code; Target types are config built on them. */
 export type TargetBehavior = 'static' | 'moving' | 'noShoot'

@@ -5,14 +5,15 @@
 
 import { Vector3 } from 'three'
 import type { LevelConfig } from '../levels/types'
+import { getSessionAudioManager } from './AudioManager'
 import { createEngine } from './Engine'
 import { createEventBus } from './Events'
 import { createGameLoop } from './GameLoop'
+import { createGameSounds } from './GameSounds'
 import { createImpactMarks } from './ImpactMarks'
 import { createMachineGun } from './MachineGun'
 import { createKeyboardInput } from './KeyboardInput'
 import { createMachineGunModel } from './MachineGunModel'
-import { createMachineGunSound } from './MachineGunSound'
 import { createPlayControl } from './PlayControl'
 import { createPointerInput } from './PointerInput'
 import { createRail } from './Rail'
@@ -64,18 +65,29 @@ export const createGame = (
   })
   const shooter = createShooter(engine.camera)
   const scoring = createScoring()
+  // The audio manager outlives this Game: it serves every Round of the session.
+  const sounds = createGameSounds(getSessionAudioManager())
   const machineGun = createMachineGun(level.weapon, {
-    onDryFire: () => machineGunSound.playDryFire(),
-    onReloadStart: (reloadSeconds) => machineGunModel.playReload(reloadSeconds),
+    onDryFire: () => sounds.playDryFire(),
+    onReloadStart: (reloadSeconds) => {
+      machineGunModel.playReload(reloadSeconds)
+      sounds.playReload()
+    },
     onMagazineChange: () => emitState(),
   })
   const machineGunModel = createMachineGunModel(engine.camera, engine.renderer)
-  const machineGunSound = createMachineGunSound()
   const tracers = createTracers(engine.scene, impactMarks.placePreparedMark)
   const scratchMuzzlePoint = new Vector3()
 
   const timer = createTimer(level.timeLimit)
-  const shotOutcomes = createShotOutcomes({ targetTypes: level.targetTypes, events, scoring, spawner, timer })
+  const shotOutcomes = createShotOutcomes({
+    targetTypes: level.targetTypes,
+    events,
+    scoring,
+    spawner,
+    timer,
+    sounds,
+  })
   let displayedSeconds = Math.ceil(timer.getTimeLeft())
   let isDebugPaused = false
 
@@ -115,7 +127,12 @@ export const createGame = (
     ...scoring.getSnapshot(),
   })
 
-  const emitState = () => events.emit('state', getState())
+  const emitState = () => {
+    const state = getState()
+    // Round start and end sound as the status reaches them.
+    sounds.followStatus(state.status)
+    events.emit('state', state)
+  }
 
   /** The Shot's ray at the current aim: it ends on the first wall, floor or Target in its path. */
   const castShotAtAim = () =>
@@ -124,7 +141,7 @@ export const createGame = (
   /** Resolves one Shot at the current aim: a Hit or a Miss, never neither. */
   const fireShot = () => {
     machineGunModel.playShot()
-    machineGunSound.playShot()
+    sounds.playShot()
     const shotRay = castShotAtAim()
     const target = shotRay.hitObject ? pool.findTargetByMesh(shotRay.hitObject) : undefined
     const preparedMark = impactMarks.prepareMark(shotRay, target)
@@ -206,7 +223,6 @@ export const createGame = (
     input.dispose()
     keyboard.dispose()
     machineGunModel.dispose()
-    machineGunSound.dispose()
     tracers.dispose()
     pool.dispose()
     impactMarks.dispose()

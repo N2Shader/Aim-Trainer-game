@@ -1,0 +1,33 @@
+Training Day - Credits
+======================
+
+Sound effects
+-------------
+
+Shot sound (src/assets/audio/lmg_fire01.mp3)
+  Original: "lmg_fire01.mp3" from "Light Machine Gun"
+  Author:   KuraiWolf
+  Source:   https://opengameart.org/content/light-machine-gun
+  License:  CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Changes:  none (played back with slight pitch and volume variation)
+
+Reload sound (src/assets/audio/gun_reload01.mp3)
+  Original: "gunreload1.wav" from "Gun reload sounds"
+  Author:   SpringySpringo
+  Source:   https://opengameart.org/content/gun-reload-sounds
+  License:  CC0 (credit not required, but appreciated)
+  Changes:  converted to a smaller MP3 and renamed
+
+Hit sound (src/assets/audio/target_hit01.mp3)
+  Original: "impactWood_heavy_002" from "Impact Sounds" (1.0)
+  Author:   Kenney (www.kenney.nl)
+  Source:   https://www.kenney.nl
+  License:  CC0 (http://creativecommons.org/publicdomain/zero/1.0/), credit not required, but appreciated
+  Changes:  converted to a smaller MP3 and renamed
+
+Dry fire sound (src/assets/audio/dry_fire01.mp3)
+  Original: a click from "2 Metal Weapon Clicks" (clicks.7z)
+  Author:   Michel Baradari (submitted by qubodup)
+  Source:   https://opengameart.org/content/2-metal-weapon-clicks
+  License:  CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Changes:  converted to a smaller MP3 and renamed

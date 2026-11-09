@@ -13,8 +13,8 @@
       "behavior": "static",
       "shape": "roundedSquare",
       "size": 1,
-      "color": "#68625d",
-      "surface": "wornPlate",
+      "color": "#735f45",
+      "surface": "cardboard",
       "image": "diamondTarget",
       "resistanceMultiplier": 1,
       "points": 100

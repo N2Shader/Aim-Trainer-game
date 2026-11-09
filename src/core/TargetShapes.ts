@@ -6,7 +6,7 @@ const CircleSegments = 32
 /** Starts the first vertex at the top, so triangles and diamonds point up. */
 const PointUp = Math.PI / 2
 /** A rounded square's corner radius, as a fraction of its width. */
-const CornerRadiusFraction = 0.05
+const CornerRadiusFraction = 0.03
 const CornerSegments = 8
 
 /** ShapeGeometry's UVs are its raw x and y; this maps them to 0..1 across the shape, so art fills it. */

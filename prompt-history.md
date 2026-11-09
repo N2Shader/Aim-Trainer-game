@@ -653,3 +653,79 @@ Answers: Blocker 01: build with the Reload button bottom left. Seams: all three.
 > The only problem is that the reload button for mobile should only appear if we are on mobile screen, if you have a better idea let me know but for me this should be screens less that 768px and with touch gesture
 
 Answers: show it on touch devices of any size (`pointer: coarse`); desktop gets a HUD hint "R to reload".
+
+## Ticket 01: Spike touch aiming verdict — 2026-11-07
+
+### Prompt 1
+
+> /build-ticket 1
+
+## Reload sound and credits file — 2026-11-09 13:10
+
+### Prompt 1
+
+> [@gunreload1_tiny.mp3](file:///C:/Users/Jaime/Downloads/gunreload1_tiny.mp3) rename this audio file and add it when the "reload" animation is running
+>
+> Add it's credits to the author from here: https://opengameart.org/content/gun-reload-sounds
+>
+> We need A) to create a credits file, a simple .txt would do
+
+### Prompt 2
+
+> Extract the credits for the shooting sound and add it from here: https://opengameart.org/content/light-machine-gun
+
+## Ticket 11: Web Audio manager, no placeholder sounds — 2026-11-09 13:40
+
+### Prompt 1
+
+> /build-ticket 11 but not placeholders I will provide the sounds effect, make me a list of what SFX are missing. but create the web audio manager
+
+Answers: Lifetime: one manager per session. Missing SFX: silence (the synthesized Dry fire tick goes). Test seams: Game event → effect.
+
+### Prompt 2
+
+> [@impactMetal_light_003_tiny.mp3](file:///C:/Users/Jaime/Downloads/impactMetal_light_003_tiny.mp3)  here you got the hit sfx when hitting targets
+
+Answer: Hit credit: "The license is attached on the next prompt".
+
+### Prompt 3
+
+> This is for the empty fire gun sound (when you put it as dry fire ). this is the page for credits: https://opengameart.org/content/2-metal-weapon-clicks
+>
+> [@outofammo_tiny.mp3](file:///C:/Users/Jaime/Downloads/outofammo_tiny.mp3)
+
+### Prompt 4
+
+> [@License.txt](file:///C:/Users/Jaime/Downloads/kenney_impact-sounds/License.txt) I use one of the kenny assets, add the license please
+
+### Prompt 5
+
+> Let's lower the volume of the hitting sfx please
+
+### Prompt 6
+
+> [@impactMining_003_tiny.mp3](file:///C:/Users/Jaime/Downloads/impactMining_003_tiny.mp3) Let's try replacing the hit sound for this one
+
+### Prompt 7
+
+> Let's replace again the hit sound for this one [@impactWood_heavy_002_tiny.mp3](file:///C:/Users/Jaime/Downloads/impactWood_heavy_002_tiny.mp3)
+
+### Prompt 8
+
+> [Images: two cardboard maps: a light grey one with fine vertical fibres (roughness) and a brown one (albedo)]
+>
+> ok last for this session, the current background texture for the targets are metallic. can we replace it for this cardboard ones please. delete the metallic background but keep the diamon target
+
+Answer: the light grey map is roughness.
+
+### Prompt 9
+
+> Let's reduce still a little more the border round on the target
+
+### Prompt 10
+
+> There is not "clear" sound just hit, reuse the hit sfx for all
+
+### Prompt 11
+
+> There is no miss sound remove it too

@@ -6,10 +6,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Texture } from 'three'
 import DiamondTargetImageUrl from '../assets/textures/diamond-target.svg?url'
-import WornPlateAlbedoUrl from '../assets/textures/target-worn-plate-albedo.jpg?url'
-import WornPlateAoUrl from '../assets/textures/target-worn-plate-ao.jpg?url'
-import WornPlateNormalUrl from '../assets/textures/target-worn-plate-normal.png?url'
-import WornPlateRoughnessUrl from '../assets/textures/target-worn-plate-roughness.jpg?url'
+import CardboardAlbedoUrl from '../assets/textures/target-cardboard-albedo.jpg?url'
+import CardboardRoughnessUrl from '../assets/textures/target-cardboard-roughness.jpg?url'
 import type { TargetImage, TargetSurface, TargetTypeConfig } from '../levels/types'
 
 /** Pixels per side. Sharp at the closest a Target gets; mipmaps cover the distance. */
@@ -27,19 +25,18 @@ const ImageUrlByName: Readonly<Record<TargetImage, string>> = {
   diamondTarget: DiamondTargetImageUrl,
 }
 
+/** A surface without a normal or ambient occlusion map renders flat and unoccluded there. */
 interface SurfaceUrls {
   albedo: string
-  normal: string
-  ambientOcclusion: string
+  normal?: string
+  ambientOcclusion?: string
   roughness: string
 }
 
 const SurfaceUrlsByName: Readonly<Record<TargetSurface, SurfaceUrls>> = {
-  wornPlate: {
-    albedo: WornPlateAlbedoUrl,
-    normal: WornPlateNormalUrl,
-    ambientOcclusion: WornPlateAoUrl,
-    roughness: WornPlateRoughnessUrl,
+  cardboard: {
+    albedo: CardboardAlbedoUrl,
+    roughness: CardboardRoughnessUrl,
   },
 }
 
