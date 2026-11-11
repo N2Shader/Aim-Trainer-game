@@ -1,8 +1,8 @@
 // The Hallway's layout: the Camera rail is split at chosen rail points, and each
 // stretch gets one box that wraps it. A box lies along its stretch's chord and is
 // wide enough for the whole stretch plus the hallway width, so one box can hold a
-// whole bend. The game builds its walls from these boxes (HallwayPanels), and
-// #debug draws and exports them for modelling the world in Blender.
+// whole bend. #debug draws and exports them for modelling the world in Blender;
+// the game's Hallway is the model built from them (HallwayModel).
 
 import { Vector3 } from 'three'
 import type { HallwayConfig, Vec3Tuple } from '../levels/types'

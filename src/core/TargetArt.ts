@@ -3,8 +3,8 @@
 // on it when they load. A map still unloaded would sample as zero, and an ambient occlusion
 // of zero renders the Target black.
 
-import { CanvasTexture, SRGBColorSpace } from 'three'
-import type { Texture } from 'three'
+import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three'
+import type { LoadingManager, Texture } from 'three'
 import DiamondTargetImageUrl from '../assets/textures/diamond-target.svg?url'
 import CardboardAlbedoUrl from '../assets/textures/target-cardboard-albedo.jpg?url'
 import CardboardRoughnessUrl from '../assets/textures/target-cardboard-roughness.jpg?url'
@@ -66,26 +66,26 @@ const createMapCanvas = (baseColor: string) => {
   return { canvas, context }
 }
 
-/** Resolves null on a failed load, so one missing image never holds back the others. */
-const loadImageElement = (url: string) =>
+/**
+ * Resolves null on a failed load, so one missing image never holds back the others.
+ * three's ImageLoader asks for the image as `crossOrigin = 'anonymous'` (else an image from
+ * another host would taint the canvas and its upload would throw) and reports to the manager.
+ */
+const loadImageElement = (url: string, loadingManager: LoadingManager) =>
   new Promise<HTMLImageElement | null>((resolve) => {
-    const imageElement = new Image()
-    // Without it, an image from another host would taint the canvas and its upload would throw.
-    imageElement.crossOrigin = 'anonymous'
-    imageElement.onload = () => resolve(imageElement)
-    imageElement.onerror = (error) => {
+    new ImageLoader(loadingManager).load(url, resolve, undefined, (error) => {
       console.error(`Target image "${url}" failed to load`, error)
       resolve(null)
-    }
-    imageElement.src = url
+    })
   })
 
 const drawLayersWhenLoaded = async (
   layers: readonly MapLayer[],
   context: CanvasRenderingContext2D,
   texture: CanvasTexture,
+  loadingManager: LoadingManager,
 ) => {
-  const imageElements = await Promise.all(layers.map(({ url }) => loadImageElement(url)))
+  const imageElements = await Promise.all(layers.map(({ url }) => loadImageElement(url, loadingManager)))
   layers.forEach(({ padding }, layerIndex) => {
     const imageElement = imageElements[layerIndex]
     const drawSize = ArtTextureSize - padding * 2
@@ -94,33 +94,37 @@ const drawLayersWhenLoaded = async (
   texture.needsUpdate = true
 }
 
-const createMapTexture = (baseColor: string, layers: readonly MapLayer[]) => {
+const createMapTexture = (baseColor: string, layers: readonly MapLayer[], loadingManager: LoadingManager) => {
   const { canvas, context } = createMapCanvas(baseColor)
   const texture = new CanvasTexture(canvas)
-  void drawLayersWhenLoaded(layers, context, texture)
+  void drawLayersWhenLoaded(layers, context, texture, loadingManager)
   return texture
 }
 
-const createAlbedoMap = ({ color, image }: TargetTypeConfig, surfaceUrls: SurfaceUrls | null) => {
+const createAlbedoMap = (
+  { color, image }: TargetTypeConfig,
+  surfaceUrls: SurfaceUrls | null,
+  loadingManager: LoadingManager,
+) => {
   const layers: MapLayer[] = []
   if (surfaceUrls) layers.push({ url: surfaceUrls.albedo, padding: 0 })
   if (image) layers.push({ url: ImageUrlByName[image], padding: ImagePadding })
-  const texture = createMapTexture(color, layers)
+  const texture = createMapTexture(color, layers, loadingManager)
   texture.colorSpace = SRGBColorSpace
   return texture
 }
 
-const createDataMap = (baseColor: string, url: string | undefined) =>
-  url ? createMapTexture(baseColor, [{ url, padding: 0 }]) : null
+const createDataMap = (baseColor: string, url: string | undefined, loadingManager: LoadingManager) =>
+  url ? createMapTexture(baseColor, [{ url, padding: 0 }], loadingManager) : null
 
 /** Null for a type with no surface or image: it's plain colour and needs no textures. */
-export const createTargetArt = (type: TargetTypeConfig): TargetArt | null => {
+export const createTargetArt = (type: TargetTypeConfig, loadingManager: LoadingManager): TargetArt | null => {
   if (!type.surface && !type.image) return null
   const surfaceUrls = type.surface ? SurfaceUrlsByName[type.surface] : null
-  const map = createAlbedoMap(type, surfaceUrls)
-  const normalMap = createDataMap(FlatNormalColor, surfaceUrls?.normal)
-  const aoMap = createDataMap(NoOcclusionColor, surfaceUrls?.ambientOcclusion)
-  const roughnessMap = createDataMap(MidRoughnessColor, surfaceUrls?.roughness)
+  const map = createAlbedoMap(type, surfaceUrls, loadingManager)
+  const normalMap = createDataMap(FlatNormalColor, surfaceUrls?.normal, loadingManager)
+  const aoMap = createDataMap(NoOcclusionColor, surfaceUrls?.ambientOcclusion, loadingManager)
+  const roughnessMap = createDataMap(MidRoughnessColor, surfaceUrls?.roughness, loadingManager)
   const dispose = () => [map, normalMap, aoMap, roughnessMap].forEach((texture) => texture?.dispose())
   return { map, normalMap, aoMap, roughnessMap, dispose }
 }

@@ -7,6 +7,8 @@
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="dark" />
     <title>Training Day</title>
+    <!-- Poki SDK (ticket 10): loads before the game's module. Blocked or failing, the game still plays (platform/poki.ts). -->
+    <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
     <style>
       html, body { margin: 0; height: 100%; }
       html {

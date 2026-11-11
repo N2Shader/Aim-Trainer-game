@@ -22,9 +22,18 @@ const BackgroundColor = 0x0b0f14
 const GroundColor = 0x11161d
 const GridCenterColor = 0x3a7bd5
 const GridLineColor = 0x24303d
-/** Lights only lit materials: the Machine gun model and Targets with art. Everything else is unlit (MeshBasicMaterial). */
+/**
+ * Metres below y 0. The Hallway model's floor sits at ~y 0, but its panel seams dip up to ~0.14 m
+ * lower; the ground goes under them, so it never fills them or z-fights with the floor. It only
+ * shows beyond the Hallway's open ends.
+ */
+const GroundDepth = 0.2
+/**
+ * Small: the Hallway's ceiling lights and bounce light do most of the lighting. Lights only lit
+ * materials (the Hallway model, the Machine gun model, Targets with art); the rest is unlit (MeshBasicMaterial).
+ */
 const AmbientLightColor = 0xffffff
-const AmbientLightIntensity = 2
+const AmbientLightIntensity = 0.3
 /** Layer of the Machine gun model: only the gun camera draws it, in its own pass over the world. */
 export const GunLayer = 1
 /** The gun is within ~1 m of the eye; a tiny near plane never cuts the hands, a short far plane keeps depth precise. */
@@ -34,11 +43,11 @@ const GunCameraFar = 10
 export interface Engine {
   scene: Scene
   camera: PerspectiveCamera
-  /** Read by loaders that check GPU support (the KTX2 texture loader). */
+  /** Read by loaders that check GPU support (the KTX2 texture loader) and by the bounce light's bake. */
   renderer: WebGLRenderer
-  /** Lights the Machine gun model's and Targets' PBR materials; #debug tunes it. */
+  /** A small fill under the Hallway's lights for every PBR material; #debug tunes it. */
   ambientLight: AmbientLight
-  /** The floor; Shots land on it. */
+  /** The floor beyond the Hallway model, just below it; Shots land on it. */
   ground: Mesh
   render: () => void
   /** Renders from another camera (the #debug orbit camera); null goes back to the gameplay camera. */
@@ -69,8 +78,9 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
   const groundMaterial = new MeshBasicMaterial({ color: GroundColor })
   const ground = new Mesh(groundGeometry, groundMaterial)
   ground.rotation.x = -Math.PI / 2
+  ground.position.y = -GroundDepth
   const grid = new GridHelper(GroundSize, GridDivisions, GridCenterColor, GridLineColor)
-  grid.position.y = 0.001
+  grid.position.y = 0.001 - GroundDepth
   const ambientLight = new AmbientLight(AmbientLightColor, AmbientLightIntensity)
   // Lights are filtered by layer too: the gun pass needs it.
   ambientLight.layers.enable(GunLayer)

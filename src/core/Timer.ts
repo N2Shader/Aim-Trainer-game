@@ -11,6 +11,13 @@ export interface Timer {
   isUp: () => boolean
 }
 
+/** Extra seconds on every Level for touch players: dragging the view and holding Fire is slower than a mouse. */
+export const TouchTimeBonusSeconds = 10
+
+/** The Round's whole time: the Level's (Difficulty-resolved) time limit, plus the touch bonus on touch devices. */
+export const getRoundTimeLimit = (levelTimeLimit: number, isTouchPrimary: boolean) =>
+  levelTimeLimit + (isTouchPrimary ? TouchTimeBonusSeconds : 0)
+
 export const createTimer = (timeLimit: number): Timer => {
   let timeLeft = timeLimit
 

@@ -85,9 +85,9 @@
       "targets": { "standard": 5 },
       "lookAt": { "yaw": 90, "pitch": 0 },
       "walls": [
-        { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": 3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
+        { "x": -3.1, "distance": 5, "width": 3, "height": 1.2 },
+        { "x": 3.1, "distance": 5, "width": 3, "height": 1.2 },
+        { "x": 0, "distance": 8, "width": 4.5, "height": 2.6 }
       ]
     },
     {
@@ -96,9 +96,9 @@
       "targets": { "standard": 3, "noShoot": 1 },
       "lookAt": { "yaw": -90, "pitch": 0 },
       "walls": [
-        { "x": -3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": 3.1, "distance": 7, "width": 3, "height": 1.2 },
-        { "x": 0, "distance": 11, "width": 4.5, "height": 2.6 }
+        { "x": -3.1, "distance": 5, "width": 3, "height": 1.2 },
+        { "x": 3.1, "distance": 5, "width": 3, "height": 1.2 },
+        { "x": 0, "distance": 8, "width": 4.5, "height": 2.6 }
       ]
     },
     {

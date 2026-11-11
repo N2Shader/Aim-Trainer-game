@@ -729,3 +729,79 @@ Answer: the light grey map is roughness.
 ### Prompt 11
 
 > There is no miss sound remove it too
+
+## Ticket 01: touch drag look, Fire button, landscape phones — 2026-11-10
+
+### Prompt 1
+
+> Let's take the ticket 01
+>
+> 1) we need to only be playable on landscape on very small width phones. show a genty screen "please use landscape" or similar to be able to play this game
+>
+> 2) the camera is not moving, basically the bullet is being shoot in the direction when you click, I think we can extend the pointerLock to work on mobile as I did here previously: https://github.com/JaimeTorrealba/tres-fps-controls. Of course we don't need the custom mover since here we don't move the character. BUT the best apporach would be the user drag the screen this move the camera and the shoot goes always center. and for shooting we need another button (only available on mobile devices) that when press shoot
+
+### Prompt 2
+
+> working well, let's make the "fire" button fully circular and the reload button in case is not already.
+>
+> The sensitivity of the camera move with touch a little more wide
+>
+> And let's add 10s extra to all levels if is mobile
+
+### Prompt 3
+
+> explain to me the ticket 08, is not done already?
+
+### Prompt 4
+
+> yes shoot the questions on inputs
+
+Answers: Round length: "I think I'll ask poki for this one close it for now". Progression: unlock Levels in order. Unlock rule: Clear every Section, any Difficulty. Early finish: Time bonus in Score. Touch and the Time bonus: pay all time left. Level 2 Speed: leave it all to ticket 17.
+
+### Prompt 5
+
+> and what about ticket 9? is not already implemented?
+
+Answer: close 09, move the rest (Reduced motion on the rail to ticket 12, the Poki mobile button check to ticket 19).
+
+## Ticket 10: Poki SDK integration — 2026-11-11
+
+### Prompt 1
+
+> /build-ticket 10
+
+Answers: test both seams (the Poki wrapper with a fake SDK, the scroll-key check). gameLoadingFinished fires when the first Round is on screen. User note: "This will be modify, we need a loading logic, currently the only model we're loading is the gun. would threejs loader manager will do?". Follow-up answer: put one LoadingManager per Game in ticket 10; the loading screen stays in ticket 13.
+
+### Prompt 2
+
+> any way to test manually this poki SDK on my local?
+
+## Sci-fi hallway model replaces the box Hallway, ceiling lights and bounce light — 2026-11-11 20:35
+
+### Prompt 1
+
+> Lets [@sci-fy%20hallways%20modified%20(after%20claude%20adjustment)_compressed.glb](file:///C:/Users/Jaime/Downloads/sci-fy%20hallways%20modified%20(after%20claude%20adjustment)_compressed.glb)replace the box world for this model, this is already a C shape, sci-fy hallway
+
+Answers: Shot hits: add three-mesh-bvh. Sections 1 and 2 walls: bring them closer (front 7 → 5 m, back 11 → 8 m). Compression: the user will re-export the model as meshopt.
+
+### Prompt 2
+
+> [@hallways_meshopt.glb](file:///C:/Users/Jaime/Downloads/hallways_meshopt.glb) This is the model compressed using meshops
+
+### Prompt 3
+
+> ok this model has somthing called MESH LIGHT, MESH LIGHT.001, MESH LIGHT.002 this are very simple poligons indicating where to use lights, can we get rid of our directional lights, keep a small ambient light, and on the location of the MESH LIGHTs use a rect area light.
+>
+> But also we need to add a fake bounce so we can use the light probes that threejs provide they are cheap and easy to use
+
+### Prompt 4
+
+> unfortunatly is way too slow< can we defer the lights loading, if we are loading all at once is a waste since at the begining we don see the central and right hallway, we can load them almost at the end of the hallways
+
+Answer: the slowness is low FPS while playing (not a freeze at load).
+
+### Prompt 5
+
+> it works now, but I think we can add some more lights for this PC that has lot of power, how do you feel about adding "detect-gpu" pkg to help us here. so we can have different lights activating depending on the power of the GPU
+
+Follow-ups through the question prompt: "I got installed as an npm pkg why only a cdn? https://github.com/JaimeTorrealba/portfolio/blob/main/package.json" (answer: the package's benchmark data is fetched from unpkg at runtime unless self-hosted). "what other alternatives do I have? there has to be another pkg to help me measure the GPU power right?" (answer: detect-gpu and its forks are the only tier libraries). Choice: measure GPU time on the ready screen + fallback (ADR 0011).

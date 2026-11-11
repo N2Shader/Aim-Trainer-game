@@ -1,30 +1,15 @@
-// ============================================================================
-// POKI SDK WRAPPER — STUB ONLY. No real SDK code yet.
-// ----------------------------------------------------------------------------
-// When integrating:
-//   1. Load the Poki SDK script (index.html or a dynamic <script> inject).
-//   2. Replace each no-op below with the matching `PokiSDK.*` call.
-//   3. Pause the game loop + mute audio around commercialBreak/rewardedBreak.
-// Keep all SDK access behind this module so the rest of the game never
-// touches `window.PokiSDK` directly (and runs fine without it locally).
-// ============================================================================
+// The game's only access to the Poki SDK. `index.html` loads Poki's script in <head>,
+// before the game's module runs, so `window.PokiSDK` is set by now unless the script was
+// blocked or failed: then every call is a no-op and the game plays without it.
+// The rules on top of the SDK (no event twice in a row, none during an ad) are in PokiPlatform.
 
-export interface PokiPlatform {
-  init: () => Promise<void>
-  gameLoadingFinished: () => void
-  gameplayStart: () => void
-  gameplayStop: () => void
-  /** Resolves when the ad is done (or immediately when no ad is shown). */
-  commercialBreak: () => Promise<void>
-  /** Resolves `true` if the player earned the reward. */
-  rewardedBreak: () => Promise<boolean>
+import { createPokiPlatform } from './PokiPlatform'
+import type { PokiSdk } from './PokiPlatform'
+
+declare global {
+  interface Window {
+    PokiSDK?: PokiSdk
+  }
 }
 
-export const Poki: PokiPlatform = {
-  init: async () => {},
-  gameLoadingFinished: () => {},
-  gameplayStart: () => {},
-  gameplayStop: () => {},
-  commercialBreak: async () => {},
-  rewardedBreak: async () => false,
-}
+export const Poki = createPokiPlatform(window.PokiSDK)

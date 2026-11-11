@@ -121,8 +121,8 @@ export interface RailConfig {
 }
 
 /**
- * The walls and ceiling around the Camera rail. The rail is split into stretches, and each gets a box
- * wrapping it; the outer shell of those boxes is the Hallway. Keep it clear of every Section's Spawn points.
+ * The blockout the Hallway model is built from. The rail is split into stretches, and each gets a box
+ * wrapping it; #debug draws and exports them. Keep their outer shell clear of every Section's Spawn points.
  * Sizes in metres.
  */
 export interface HallwayConfig {

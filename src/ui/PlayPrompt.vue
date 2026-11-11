@@ -5,7 +5,7 @@ import type { GameStatus } from '../core/types'
 const props = defineProps<{ status: GameStatus }>()
 
 const message = computed(() =>
-  props.status === 'paused' ? 'Paused. Click to resume' : 'Click or tap when ready to begin',
+  props.status === 'paused' ? 'Paused. Click or tap to resume' : 'Click or tap when ready to begin',
 )
 </script>
 

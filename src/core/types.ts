@@ -1,11 +1,12 @@
 import type { AmbientLight, Camera, PerspectiveCamera, Scene } from 'three'
 import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { HallwayLights } from './HallwayLights'
 import type { MachineGunMagazineSnapshot } from './MachineGun'
 import type { MachineGunModel } from './MachineGunModel'
 import type { Rail } from './Rail'
 
-/** 'ready' waits for the player's first press; 'paused' for a press after the mouse left pointer lock (ADR 0008). */
+/** 'ready' waits for the player's first press; 'paused' for a press after the mouse left pointer lock (ADR 0008) or a phone turned to portrait (ADR 0009). */
 export type GameStatus = 'ready' | 'running' | 'paused' | 'ended'
 
 export interface ScoreSnapshot {
@@ -18,8 +19,8 @@ export interface GameState extends ScoreSnapshot {
   status: GameStatus
   /** Seconds remaining in the round. */
   timeLeft: number
-  /** The mouse turns the camera and the crosshair is the screen centre (ADR 0008). */
-  isPointerLocked: boolean
+  /** Shots go to the screen centre: the mouse is pointer-locked (ADR 0008) or the player plays by touch (ADR 0009). */
+  isAimCentered: boolean
   /** Null with unlimited Shots. */
   magazine: MachineGunMagazineSnapshot | null
 }
@@ -50,6 +51,8 @@ export type GameEvents = {
   /** Every Target in the Section, except No-shoot Targets, is Cleared. */
   sectionCleared: undefined
   end: GameResults
+  /** Once: every file of the Round (models, textures, Target art) has loaded or failed. Sounds aren't counted. */
+  loaded: undefined
 }
 
 export interface GameOptions {
@@ -57,6 +60,8 @@ export interface GameOptions {
   reducedMotion: boolean
   /** The Difficulty `level` was resolved for; the Round only reports it in its Results. */
   difficultyId: DifficultyId
+  /** Touch is the device's main input (`pointer: coarse`): the Round gets the touch time bonus. */
+  isTouchPrimary: boolean
 }
 
 /**
@@ -77,8 +82,12 @@ export interface GameDebugAccess {
   getCameraLook: () => Readonly<LookAtConfig>
   /** The first-person Machine gun model on the camera: its placement for the debug sliders. */
   machineGunModel: Pick<MachineGunModel, 'transform' | 'applyTransform'>
-  /** The scene's only light; it lights just the Machine gun model (everything else is unlit). */
+  /** A small ambient light under the Hallway's lights; it lights the lit materials (Hallway, Machine gun, Targets with art). */
   ambientLight: AmbientLight
+  /** The Hallway's ceiling rect lights: shared colour and intensity. */
+  hallwayLights: Pick<HallwayLights, 'settings' | 'applyLightSettings'>
+  /** Bakes the bounce light again, e.g. after tuning the lights. */
+  rebakeBounceLight: () => void
   /** Re-reads `level.rail.points` and each Section's `at` and look, re-places the Sections and puts the camera back at its stop. */
   refreshWorld: () => void
   /** Renders from another camera; null goes back to the gameplay camera. */
@@ -87,25 +96,18 @@ export interface GameDebugAccess {
   setPaused: (isPaused: boolean) => void
 }
 
-/**
- * SPIKE(01): touch aiming spike controls, used only by `src/spike/` on the dev
- * server with #spike-touch. Delete with the spike once its ADR is written.
- */
-export interface SpikeTouchAccess {
-  /** Moves the crosshair; CSS pixels relative to the canvas. */
-  setAim: (x: number, y: number) => void
-  pullTrigger: () => void
-  releaseTrigger: () => void
-}
-
 /** Public, framework-agnostic handle returned by `createGame`. */
 export interface Game {
   events: EventBus<GameEvents>
   getState: () => GameState
   /** The player asks for a Reload (the HUD button). Pressing it is never a Shot. */
   requestReload: () => void
+  /** The touch Fire button went down: holds the trigger while the Round runs (ADR 0009). */
+  pullTrigger: () => void
+  /** The touch Fire button was let go. */
+  releaseTrigger: () => void
+  /** Pauses a running Round until the next press (the phone turned to portrait). */
+  pause: () => void
   dispose: () => void
   debug: GameDebugAccess
-  /** SPIKE(01) */
-  spikeTouch: SpikeTouchAccess
 }

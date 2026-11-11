@@ -10,7 +10,8 @@ import { exportBlockoutGlb } from './BlockoutExport'
 import { addCopyButton } from './CopyButton'
 import { formatJsonProperty, formatJsonValue } from './CopyJson'
 import type { DebugCamera, DebugViewMode } from './DebugCamera'
-import { addAmbientLightFolder, addMachineGunFolder } from './DebugMachineGunFolder'
+import { addAmbientLightFolder, addHallwayLightsFolder } from './DebugLightsFolder'
+import { addMachineGunFolder } from './DebugMachineGunFolder'
 import { addLookBindings, addSectionsFolder, toLookAtJson } from './DebugSectionsFolder'
 import type { RailBlockout } from './RailBlockout'
 import type { RailHelper } from './RailHelper'
@@ -133,5 +134,6 @@ export const createDebugPanel = (parts: DebugPanelParts): Pane => {
   addBlockoutFolder(pane, parts)
   addMachineGunFolder(pane, parts.access)
   addAmbientLightFolder(pane, parts.access)
+  addHallwayLightsFolder(pane, parts.access)
   return pane
 }

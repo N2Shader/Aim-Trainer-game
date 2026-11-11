@@ -5,6 +5,7 @@ import type { GameResults } from './core/types'
 import { getLevelById, getOpeningLevelId, Levels } from './levels'
 import { getNextDifficultyId, resolveLevelConfig } from './levels/Difficulty'
 import type { DifficultyId, LevelConfig } from './levels/types'
+import { Poki } from './platform/poki'
 import LevelSelect from './ui/LevelSelect.vue'
 import Results from './ui/Results.vue'
 
@@ -39,7 +40,24 @@ const startRound = (levelId: string, difficultyId: DifficultyId) => {
   screen.value = 'game'
 }
 
-const startRoundOnSelectedDifficulty = (levelId: string) => startRound(levelId, saveData.value.selectedDifficultyId)
+/** While true, the menu's buttons do nothing: the player waits for the ad, and only one Round starts after it. */
+let isAdBreakRunning = false
+
+/**
+ * Every Round but the opening one: Poki's ad break first (gameplayStop → commercialBreak → gameplayStart).
+ * The previous Game is already gone, so nothing plays under the ad; the session audio is muted meanwhile.
+ */
+const startRoundAfterAdBreak = async (levelId: string, difficultyId: DifficultyId) => {
+  if (isAdBreakRunning) return
+  isAdBreakRunning = true
+  await Poki.commercialBreak()
+  isAdBreakRunning = false
+  startRound(levelId, difficultyId)
+}
+
+const startRoundOnSelectedDifficulty = (levelId: string) => {
+  void startRoundAfterAdBreak(levelId, saveData.value.selectedDifficultyId)
+}
 
 const handleRoundFinished = (results: GameResults) => {
   lastRound.value = { results, isNewBest: recordResults(results) }
@@ -47,12 +65,20 @@ const handleRoundFinished = (results: GameResults) => {
 }
 
 const restartRound = () => {
-  if (activeRound.value) startRound(activeRound.value.levelId, activeRound.value.difficultyId)
+  if (activeRound.value) void startRoundAfterAdBreak(activeRound.value.levelId, activeRound.value.difficultyId)
 }
 
 const startRoundOnNextDifficulty = () => {
   const nextDifficultyId = activeRound.value && getNextDifficultyId(activeRound.value.difficultyId)
-  if (activeRound.value && nextDifficultyId) startRound(activeRound.value.levelId, nextDifficultyId)
+  if (activeRound.value && nextDifficultyId) void startRoundAfterAdBreak(activeRound.value.levelId, nextDifficultyId)
+}
+
+const showLevelSelect = () => {
+  if (!isAdBreakRunning) screen.value = 'levelSelect'
+}
+
+const selectDifficulty = (difficultyId: DifficultyId) => {
+  if (!isAdBreakRunning) setSelectedDifficulty(difficultyId)
 }
 
 // Poki: get into play fast, so the game opens straight into a Round, never on level select.
@@ -68,7 +94,7 @@ startRound(getOpeningLevelId(saveData.value.selectedLevelId), saveData.value.sel
     :selected-difficulty-id="saveData.selectedDifficultyId"
     :last-results="saveData.lastResults"
     @select="startRoundOnSelectedDifficulty"
-    @select-difficulty="setSelectedDifficulty"
+    @select-difficulty="selectDifficulty"
   />
   <GameView
     v-else-if="screen === 'game' && activeRound"
@@ -84,6 +110,6 @@ startRound(getOpeningLevelId(saveData.value.selectedLevelId), saveData.value.sel
     :is-new-best="lastRound.isNewBest"
     @restart="restartRound"
     @try-harder="startRoundOnNextDifficulty"
-    @back="screen = 'levelSelect'"
+    @back="showLevelSelect"
   />
 </template>

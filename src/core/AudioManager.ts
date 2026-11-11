@@ -20,7 +20,7 @@ const LimiterAttackSeconds = 0.003
 const LimiterReleaseSeconds = 0.1
 
 export interface AudioManager extends SoundOutput {
-  /** Ticket 10 calls this around Poki's commercial breaks. */
+  /** True for the length of a Poki ad break (linked in useGame). */
   setAdPlaying: (isPlaying: boolean) => void
   /** 0..1, for the Options menu (ticket 12). */
   setMusicVolume: (volume: number) => void

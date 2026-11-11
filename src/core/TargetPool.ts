@@ -1,5 +1,5 @@
 import { Color, Mesh, Vector3 } from 'three'
-import type { BufferGeometry, Object3D } from 'three'
+import type { BufferGeometry, LoadingManager, Object3D } from 'three'
 import type { CreateImpactMarkLayer, ImpactMarkLayer } from './ImpactMarks'
 import { createTargetArt } from './TargetArt'
 import type { TargetArt } from './TargetArt'
@@ -92,9 +92,10 @@ const createTarget = (
 export const createTargetPool = (
   entries: readonly TargetPoolEntry[],
   createMarkLayer: CreateImpactMarkLayer,
+  loadingManager: LoadingManager,
 ): TargetPool => {
   const geometries = entries.map(({ type }) => createTargetGeometry(type.shape, type.size))
-  const arts = entries.map(({ type }) => createTargetArt(type))
+  const arts = entries.map(({ type }) => createTargetArt(type, loadingManager))
   const targets = entries.flatMap(({ typeId, type, capacity, maxShotsLanding }, entryIndex) => {
     const geometry = geometries[entryIndex]
     if (!geometry) return []

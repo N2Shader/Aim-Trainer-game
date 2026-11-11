@@ -31,6 +31,8 @@ export const createShooter = (camera: Camera): Shooter => {
     if (closestHit) shotRay.endPoint.copy(closestHit.point)
     else raycaster.ray.at(MissDistance, shotRay.endPoint)
     if (closestHit?.face) shotRay.normal.copy(closestHit.face.normal).transformDirection(closestHit.object.matrixWorld)
+    // Double-sided art (the Hallway model) can be hit from its back face; the normal must face the Shot.
+    if (shotRay.normal.dot(raycaster.ray.direction) > 0) shotRay.normal.negate()
     return shotRay
   }
 

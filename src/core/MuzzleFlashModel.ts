@@ -6,7 +6,7 @@
 // follows the gun, its recoil and every camera turn.
 
 import { Box3, Group, PropertyBinding, Vector3 } from 'three'
-import type { AnimationClip, Mesh, Object3D } from 'three'
+import type { AnimationClip, LoadingManager, Mesh, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import MuzzleFlashModelUrl from '../assets/models/machine_gun_muzzle_flash_test_effect.glb?url'
 import { GunLayer } from './Engine'
@@ -70,7 +70,7 @@ const prepareFlashScene = (scene: Object3D, frames: readonly FlipbookFrame[]) =>
   if (firstFrame) scene.scale.setScalar(FlashWidth / getFrameWidth(firstFrame.object))
 }
 
-export const createMuzzleFlashModel = (): MuzzleFlashModel => {
+export const createMuzzleFlashModel = (loadingManager: LoadingManager): MuzzleFlashModel => {
   const anchor = new Group()
   let flashScene: Object3D | null = null
   let frames: FlipbookFrame[] = []
@@ -98,7 +98,7 @@ export const createMuzzleFlashModel = (): MuzzleFlashModel => {
     anchor.add(scene)
   }
 
-  new GLTFLoader().load(
+  new GLTFLoader(loadingManager).load(
     MuzzleFlashModelUrl,
     (gltf) => {
       if (isDisposed) disposeModelMeshes(gltf.scene)

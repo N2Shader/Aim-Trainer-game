@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The manual Reload button. It sits above the canvas, so a press never reaches the
-// Machine gun's trigger and is never a Shot. Bottom left for now: ticket 01 has the final say.
+// Machine gun's trigger and is never a Shot. Bottom left, across from the Fire button (ADR 0009).
 defineProps<{ isPulsing: boolean }>()
 const emit = defineEmits<{ press: [] }>()
 </script>
@@ -20,6 +20,7 @@ const emit = defineEmits<{ press: [] }>()
   left: calc(24px + env(safe-area-inset-left));
   width: 96px;
   height: 96px;
+  border-radius: 50%;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

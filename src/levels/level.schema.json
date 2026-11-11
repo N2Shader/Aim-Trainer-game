@@ -125,7 +125,7 @@
         "startPadding",
         "endPadding"
       ],
-      "description": "The walls and ceiling around the Camera rail: the outer shell of one box per rail stretch. Keep it clear of every Section's Spawn points. Sizes in metres.",
+      "description": "The blockout the Hallway model is built from: one box per rail stretch, drawn and exported by #debug. Keep their outer shell clear of every Section's Spawn points. Sizes in metres.",
       "properties": {
         "splitPoints": {
           "type": "array",

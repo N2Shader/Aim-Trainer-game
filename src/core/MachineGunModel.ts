@@ -7,7 +7,7 @@
 // supports, and meshopt-compressed geometry, which MeshoptDecoder unpacks on load.
 
 import { MathUtils, Vector3 } from 'three'
-import type { AnimationClip, Mesh, Object3D, PerspectiveCamera, WebGLRenderer } from 'three'
+import type { AnimationClip, LoadingManager, Mesh, Object3D, PerspectiveCamera, WebGLRenderer } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 // Decodes EXT_meshopt_compression geometry; its WebAssembly is inlined, so no extra files to serve.
@@ -24,8 +24,8 @@ import { attachAtMuzzle } from './MuzzlePoint'
 // live in `public/basis/` (copied from three/examples/jsm/libs/basis; re-copy after a three upgrade).
 const BasisTranscoderPath = `${import.meta.env.BASE_URL}basis/`
 
-const createKtx2LoaderForRenderer = (renderer: WebGLRenderer) =>
-  new KTX2Loader().setTranscoderPath(BasisTranscoderPath).detectSupport(renderer)
+const createKtx2LoaderForRenderer = (renderer: WebGLRenderer, loadingManager: LoadingManager) =>
+  new KTX2Loader(loadingManager).setTranscoderPath(BasisTranscoderPath).detectSupport(renderer)
 
 /** Where Shots leave from, in camera space, until the gun has loaded: roughly where its barrel will be. */
 const FallbackMuzzleInCamera = new Vector3(0.1, -0.15, -0.6)
@@ -77,12 +77,17 @@ const prepareModelMeshes = (root: Object3D) => {
   })
 }
 
-export const createMachineGunModel = (camera: PerspectiveCamera, renderer: WebGLRenderer): MachineGunModel => {
+/** `loadingManager` counts the gun, its KTX2 transcoder and the muzzle flash among the Round's files. */
+export const createMachineGunModel = (
+  camera: PerspectiveCamera,
+  renderer: WebGLRenderer,
+  loadingManager: LoadingManager,
+): MachineGunModel => {
   const transform = cloneTransform(DefaultMachineGunModelTransform)
   let root: Object3D | null = null
   let animations: MachineGunAnimations | null = null
   let isDisposed = false
-  const muzzleFlash = createMuzzleFlashModel()
+  const muzzleFlash = createMuzzleFlashModel(loadingManager)
 
   const applyTransform = () => {
     if (!root) return
@@ -103,8 +108,8 @@ export const createMachineGunModel = (camera: PerspectiveCamera, renderer: WebGL
   }
 
   // Its transcoder workers are only needed for this one load.
-  const ktx2Loader = createKtx2LoaderForRenderer(renderer)
-  new GLTFLoader().setKTX2Loader(ktx2Loader).setMeshoptDecoder(MeshoptDecoder).load(
+  const ktx2Loader = createKtx2LoaderForRenderer(renderer, loadingManager)
+  new GLTFLoader(loadingManager).setKTX2Loader(ktx2Loader).setMeshoptDecoder(MeshoptDecoder).load(
     MachineGunModelUrl,
     (gltf) => {
       ktx2Loader.dispose()

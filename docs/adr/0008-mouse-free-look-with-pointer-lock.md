@@ -1,5 +1,7 @@
 # With a mouse, the player turns the view freely under pointer lock; Esc pauses
 
+> **Amended by ADR 0009:** on touch, a drag turns the view the same way and a Fire button shoots at the screen centre. The touch bullet below is replaced.
+
 Aiming a crosshair across a fixed view didn't feel right with a mouse. With a mouse, the game now uses the Pointer Lock API through three.js's `PointerLockControls` (`three/addons`, no new package). The cursor is hidden, the mouse turns the camera freely, and the crosshair is always the screen centre, which is where Shots go. We picked full free look over two alternatives: keeping the view fixed and moving the crosshair with mouse deltas, and turning only a few degrees around the Section's Look.
 
 This replaces game rule 4's "the player never turns the view" for mouse play. The rest of the rail-shooter model stays: the player never moves, and the camera only travels when the current Section is Cleared.

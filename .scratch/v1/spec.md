@@ -35,7 +35,7 @@ The full game, submitted to Poki:
 ## Platform
 
 - **Platform:** web on Poki, a Vite SPA (ADR 0003).
-- **Layout:** portrait-first, both orientations playable (ADR 0001).
+- **Layout:** portrait-first, both orientations playable on tablets and desktop (ADR 0001); phones play in landscape only and show a "turn your phone sideways" prompt in portrait (ADR 0009).
 - **Input:** pointer only (mouse, touch, pen).
 - **Saves:** localStorage, no accounts. Poki syncs it for logged-in players.
 - **Size budget:** ≤5 MB initial, ≤8 MB total (Poki guidance). three.js and `core/` stay in the lazy chunk.
@@ -45,10 +45,11 @@ The full game, submitted to Poki:
 
 ### Rounds and flow
 
-- **Timer:** a Round counts down from the Level's time limit (60 s today) and ends at zero.
+- **Timer:** a Round counts down from the Level's time limit (60 s today) and ends at zero. On touch devices every Level gets 10 s more (ADR 0009).
 - **Opening:** the game always opens straight into a Round, never on level select (Poki: get into play fast). A first-time player (no save data) gets Level 1 on Easy; a returning player gets the Level and Difficulty they last played.
 - **Ready:** a Round waits for the player's first press ("Click or tap when ready to begin"), and that press never fires (ADR 0008).
-- **Results:** shows Score, Accuracy and Best score, and offers:
+- **Unlocks:** Levels are Unlocked in order. Level 1 always is; the next opens, with all its Difficulties, when every Section of the one before is Cleared on any Difficulty (ADR 0010). No stars.
+- **Results:** shows Score (with the Time bonus as its own line), Accuracy and Best score, and any Level the Round Unlocked, and offers:
   - Retry (same Level and Difficulty)
   - Try Harder (next Difficulty; hidden on Hard)
   - Levels (level select)
@@ -64,7 +65,7 @@ The full game, submitted to Poki:
 
 - **Spawning:** Targets emerge from Spawn points on the Level's walls and stay until Cleared. They never disappear on their own; there is no Lifetime (ADR 0005).
 - **Sections:** a Level is a sequence of Sections along the Camera rail, each with a fixed set of Targets. All Targets in a Section must be Cleared before the camera moves to the next Section. This gate is the point of the game.
-- **Camera:** a rail shooter, not a roller-coaster shooter. Each Section has one authored view (its Look) that shows all its Targets, and the rail turns the camera to face it on arrival. The player never moves the camera. With a mouse they turn the view freely under pointer lock (up to 45° to either side of the Look) and shoot at the screen centre; on touch the view stays fixed and they aim under the finger (ADR 0008). The camera moves to the next Section only when the current one is Cleared.
+- **Camera:** a rail shooter, not a roller-coaster shooter. Each Section has one authored view (its Look) that shows all its Targets, and the rail turns the camera to face it on arrival. The player never moves the camera. With a mouse they turn the view freely under pointer lock (up to 45° to either side of the Look) and shoot at the screen centre (ADR 0008); on touch a drag turns the view the same way and a Fire button shoots at the screen centre (ADR 0009). The camera moves to the next Section only when the current one is Cleared.
 - **Goal:** Clear every Section before the Timer runs out. If the Timer runs out mid-Section, the Round ends there.
 - **Resistance:** the number of Hits a Target takes before it's Cleared, set per Target type and tuned against the fire rate.
 - **Types:** Standard, Moving, Bonus, Armored, No-shoot. Only the Moving type moves. Types always differ by shape and colour together.
@@ -75,6 +76,7 @@ The full game, submitted to Poki:
 ### Scoring
 
 - **Points:** flat per Target type (config tuning). No streak or combo multiplier.
+- **Time bonus:** clearing every Section before the Timer runs out adds points per second left (rate in Level config), touch +10 s included; it counts toward the Best score (ADR 0010).
 - **Accuracy:** Hits ÷ Shots. Dry fire is not a Shot.
 - **Best score:** kept per Level × Difficulty (9 total). Aim assist doesn't affect it.
 
@@ -122,15 +124,17 @@ Reference games and sites: pending from the user.
 
 ## Open questions
 
-- **Camera rail motion (Q4):** settled as Section to Section (ADR 0005). Fixed view per Section, no player look control. The move between Sections is a glide with a speed and easing per Level (ADR 0006). Level 1 has 3 Sections for now. The Timer keeps running during Travel (user's decision), so travel speed and the distance between Sections count against it. Together with the Timer, this decides Round length versus Poki's playtime target (>3 min average).
+- **Camera rail motion (Q4):** settled as Section to Section (ADR 0005). One Look per Section, which the player turns from with the mouse or a drag (ADR 0008, 0009). The move between Sections is a glide with a speed and easing per Level (ADR 0006). The number of Sections is per Level; Level 1 has 5. The Timer keeps running during Travel (user's decision), so travel speed and the distance between Sections count against it.
+- **Round length:** open, against Poki's playtime target (>3 min average, ≥25% of plays over 3 min). The user will ask Poki; until then Level 1 stays at 60 s (70 s on touch). ADR 0010.
 - **Within a Section:** settled, ADR 0006. Each Section sets `stagger` or `all`; the order is random, each Target at a random free Spawn point.
-- **Finishing early:** what does clearing the last Section before the Timer runs out give (time bonus, nothing)?
+- **Finishing early:** settled, ADR 0010: a Time bonus per second left.
 - **No-shoot under automatic fire:** settled by the user: the first Shot that lands on a No-shoot Target makes it leave, so a burst costs one Time penalty.
-- **Progression (Q5):** stars, unlocks or none?
+- **Progression (Q5):** settled, ADR 0010: Levels unlock in order, no stars.
+- **Level 2's Speed:** the rule and its numbers are decided in ticket 17.
 - **Asset compression tooling:** gltf-transform script, Blender exporter only, or ad hoc. Still being explored.
 - **UI references:** pending from the user.
 - **Spikes before the related tickets:**
-  - Touch aiming: hold-to-fire under the finger vs drag crosshair with a separate fire area, and how reachable the Reload button is.
+  - Touch aiming: settled, ADR 0009. A drag turns the view, a Fire button shoots at the screen centre, Reload bottom left, phones in landscape only.
   - Low light on mobile: frame rate and readability on a low-end phone.
 
 ## Tickets

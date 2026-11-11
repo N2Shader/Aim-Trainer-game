@@ -3,8 +3,7 @@
 // InstancedMesh. Each Target has its own as a child, so its marks move and leave with it.
 
 import { DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three'
-import type { Object3D } from 'three'
-import type { LevelConfig } from '../levels/types'
+import type { LoadingManager, Object3D } from 'three'
 import { createImpactMarkTexture } from './ImpactMarkTexture'
 import type { ShotRay } from './Shooter'
 import type { Target } from './TargetPool'
@@ -47,13 +46,19 @@ export interface ImpactMarks {
 }
 
 /** Every Shot lands once at most, so walls and the floor never run out and no mark is ever replaced. */
-const getMaxShotsInRound = ({ timeLimit, weapon }: LevelConfig) => Math.ceil(timeLimit * weapon.fireRate) + 1
+const getMaxShotsInRound = (roundTimeLimit: number, fireRate: number) => Math.ceil(roundTimeLimit * fireRate) + 1
 
 const createPreparedMark = (): PreparedImpactMark => ({ matrix: new Matrix4(), target: null, targetEmergeCount: 0 })
 
-export const createImpactMarks = (scene: Object3D, level: LevelConfig): ImpactMarks => {
+/** `roundTimeLimit` is the Round's whole time, touch bonus included. */
+export const createImpactMarks = (
+  scene: Object3D,
+  roundTimeLimit: number,
+  fireRate: number,
+  loadingManager: LoadingManager,
+): ImpactMarks => {
   const geometry = new PlaneGeometry(1, 1)
-  const texture = createImpactMarkTexture()
+  const texture = createImpactMarkTexture(loadingManager)
   const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })
 
   const createLayer: CreateImpactMarkLayer = (parent, capacity) => {
@@ -85,7 +90,7 @@ export const createImpactMarks = (scene: Object3D, level: LevelConfig): ImpactMa
     return { addMark, clearMarks, dispose }
   }
 
-  const surfaceLayer = createLayer(scene, getMaxShotsInRound(level))
+  const surfaceLayer = createLayer(scene, getMaxShotsInRound(roundTimeLimit, fireRate))
   // At most one mark per Tracer in flight.
   const preparedMarks = Array.from({ length: TracerPoolSize }, createPreparedMark)
   let nextPreparedIndex = 0

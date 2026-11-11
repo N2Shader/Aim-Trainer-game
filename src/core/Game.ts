@@ -5,9 +5,12 @@
 
 import { Vector3 } from 'three'
 import type { LevelConfig } from '../levels/types'
+import { createAdaptiveLights } from './AdaptiveLights'
+import { createAssetLoadingManager } from './AssetLoading'
 import { getSessionAudioManager } from './AudioManager'
 import { createEngine } from './Engine'
 import { createEventBus } from './Events'
+import { createGameDebugAccess } from './GameDebugAccess'
 import { createGameLoop } from './GameLoop'
 import { createGameSounds } from './GameSounds'
 import { createImpactMarks } from './ImpactMarks'
@@ -25,29 +28,29 @@ import { createShotOutcomes } from './ShotOutcomes'
 import { createTargetPool } from './TargetPool'
 import { createTargetSpawner } from './TargetSpawner'
 import { getSpawnPointSpacing, getTargetPoolEntries } from './TargetTypes'
-import { createTimer } from './Timer'
+import { createTimer, getRoundTimeLimit } from './Timer'
 import { createTracers } from './Tracers'
-import type {
-  Game,
-  GameDebugAccess,
-  GameEvents,
-  GameOptions,
-  GameState,
-  SpikeTouchAccess,
-} from './types'
+import type { Game, GameEvents, GameOptions, GameState } from './types'
 import { createWorld } from './World'
 
 export const createGame = (
   canvas: HTMLCanvasElement,
   level: LevelConfig,
-  { reducedMotion, difficultyId }: GameOptions,
+  { reducedMotion, difficultyId, isTouchPrimary }: GameOptions,
 ): Game => {
   const events = createEventBus<GameEvents>()
   const engine = createEngine(canvas, level.camera)
   const rail = createRail(level.rail.points)
-  const world = createWorld(engine.scene, level, rail, getSpawnPointSpacing(level.targetTypes))
-  const impactMarks = createImpactMarks(engine.scene, level)
-  const pool = createTargetPool(getTargetPoolEntries(level), impactMarks.createLayer)
+  // Every file loader below gets this manager, all in this tick, so `loaded` waits for each of them.
+  const loadingManager = createAssetLoadingManager(() => events.emit('loaded', undefined))
+  const world = createWorld(engine.scene, level, rail, getSpawnPointSpacing(level.targetTypes), {
+    loadingManager,
+    renderer: engine.renderer,
+    camera: engine.camera,
+  })
+  const roundTimeLimit = getRoundTimeLimit(level.timeLimit, isTouchPrimary)
+  const impactMarks = createImpactMarks(engine.scene, roundTimeLimit, level.weapon.fireRate, loadingManager)
+  const pool = createTargetPool(getTargetPoolEntries(level), impactMarks.createLayer, loadingManager)
   const spawner = createTargetSpawner(pool, {
     targetTypes: level.targetTypes,
     sizeVariation: level.targetSizeVariation,
@@ -75,11 +78,11 @@ export const createGame = (
     },
     onMagazineChange: () => emitState(),
   })
-  const machineGunModel = createMachineGunModel(engine.camera, engine.renderer)
+  const machineGunModel = createMachineGunModel(engine.camera, engine.renderer, loadingManager)
   const tracers = createTracers(engine.scene, impactMarks.placePreparedMark)
   const scratchMuzzlePoint = new Vector3()
 
-  const timer = createTimer(level.timeLimit)
+  const timer = createTimer(roundTimeLimit)
   const shotOutcomes = createShotOutcomes({
     targetTypes: level.targetTypes,
     events,
@@ -122,7 +125,7 @@ export const createGame = (
   const getState = (): GameState => ({
     status: playControl.getStatus(),
     timeLeft: timer.getTimeLeft(),
-    isPointerLocked: playControl.isPointerLocked(),
+    isAimCentered: input.isAimCentered(),
     magazine: machineGun.getMagazineSnapshot(),
     ...scoring.getSnapshot(),
   })
@@ -161,6 +164,8 @@ export const createGame = (
   }
 
   const update = (stepSeconds: number) => {
+    // Before the check: the #debug scrub moves the camera while the Round is paused.
+    world.update(stepSeconds)
     if (playControl.getStatus() !== 'running' || isDebugPaused) return
     timer.tick(stepSeconds)
     // The Machine gun only fires at a Section, never while the camera travels.
@@ -183,42 +188,40 @@ export const createGame = (
     }
   }
 
-  const loop = createGameLoop({ update, render: engine.render })
+  // Fits how many ceiling panels are lit to this device's GPU.
+  const adaptiveLights = createAdaptiveLights({
+    renderer: engine.renderer,
+    hallwayLights: world.hallwayLights,
+    isTouchPrimary,
+    isRoundRunning: () => playControl.getStatus() === 'running' && !isDebugPaused,
+    render: engine.render,
+  })
+  const loop = createGameLoop({ update, render: adaptiveLights.render })
 
-  const debug: GameDebugAccess = {
-    scene: engine.scene,
+  const debug = createGameDebugAccess({
     canvas,
-    camera: engine.camera,
+    engine,
     level,
     rail,
-    getCameraProgress: railCamera.getProgress,
-    getCameraLook: railCamera.getLook,
+    railCamera,
+    world,
     machineGunModel,
-    ambientLight: engine.ambientLight,
-    refreshWorld: () => {
-      rail.setPoints(level.rail.points)
-      world.placeOnRail()
-      round.placeCameraAtSection()
-    },
-    setRenderCamera: engine.setRenderCamera,
+    placeCameraAtSection: round.placeCameraAtSection,
     setPaused: (isPaused) => {
       isDebugPaused = isPaused
       playControl.setDebugPaused(isPaused)
       if (isPaused) machineGun.releaseTrigger()
     },
-  }
+  })
 
-  // SPIKE(01): the touch spike's drag pad and fire button drive aim and trigger directly.
-  const spikeTouch: SpikeTouchAccess = {
-    setAim: input.setAimFromCanvasPixels,
-    pullTrigger: () => {
-      if (!isDebugPaused) machineGun.pullTrigger()
-    },
-    releaseTrigger: machineGun.releaseTrigger,
+  // The touch Fire button (ADR 0009). Shown only while the Round runs, so it never starts one.
+  const pullTrigger = () => {
+    if (playControl.getStatus() === 'running' && !isDebugPaused) machineGun.pullTrigger()
   }
 
   const dispose = () => {
     loop.dispose()
+    adaptiveLights.dispose()
     playControl.dispose()
     input.dispose()
     keyboard.dispose()
@@ -234,5 +237,14 @@ export const createGame = (
   // Renders the rail start behind the "ready" prompt; `update` holds the Round until the first press.
   loop.start()
 
-  return { events, getState, requestReload, dispose, debug, spikeTouch }
+  return {
+    events,
+    getState,
+    requestReload,
+    pullTrigger,
+    releaseTrigger: machineGun.releaseTrigger,
+    pause: playControl.pause,
+    dispose,
+    debug,
+  }
 }

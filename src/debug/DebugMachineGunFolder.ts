@@ -1,7 +1,6 @@
 // The Machine gun model folder of the #debug panel: sliders for its
 // camera-local position, rotation (degrees) and scale, a Reset, and a Copy
-// button with the values to hard-code once they look right. Also the ambient
-// light folder (intensity, colour) that lights the model.
+// button with the values to hard-code once they look right. The lights are in DebugLightsFolder.
 
 import type { Pane } from 'tweakpane'
 import { DefaultMachineGunModelTransform } from '../core/MachineGunModel'
@@ -31,13 +30,4 @@ export const addMachineGunFolder = (pane: Pane, { machineGunModel }: GameDebugAc
     folder.refresh()
   })
   addCopyButton(folder, 'Copy model transform', () => formatJsonProperty('machineGunModel', transform))
-}
-
-/** The ambient light that lights the Machine gun model (the rest of the scene is unlit). */
-export const addAmbientLightFolder = (pane: Pane, { ambientLight }: GameDebugAccess) => {
-  const folder = pane.addFolder({ title: 'Ambient light (gun model)', expanded: false })
-  // Tweakpane edits a CSS colour string; the light's Color is set from it.
-  const colorParams = { color: `#${ambientLight.color.getHexString()}` }
-  folder.addBinding(ambientLight, 'intensity', { min: 0, max: 10, step: 0.05 })
-  folder.addBinding(colorParams, 'color').on('change', ({ value }) => ambientLight.color.set(value))
 }

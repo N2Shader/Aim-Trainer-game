@@ -1,11 +1,25 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import type { Ref } from 'vue'
+import { getSessionAudioManager } from '../core/AudioManager'
 import { createGame } from '../core/Game'
-import type { AimPosition, Game, GameResults, GameState, GameStatus, SpikeTouchAccess } from '../core/types'
+import type { AimPosition, Game, GameResults, GameState, GameStatus } from '../core/types'
 import type { DifficultyId, LevelConfig } from '../levels/types'
 import { Poki } from '../platform/poki'
+import { IsTouchPrimary } from './inputDevice'
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let hasLinkedAdBreakMute = false
+
+/**
+ * Poki: audio is muted during ads. The session's audio outlives every Game (the music plays over
+ * Results, where ad breaks run), so it is linked once, for the whole session, by the first Game.
+ */
+const muteSessionAudioDuringAdBreaks = () => {
+  if (hasLinkedAdBreakMute) return
+  hasLinkedAdBreakMute = true
+  Poki.onAdBreakChange(getSessionAudioManager().setAdPlaying)
+}
 
 /**
  * Bridges the framework-agnostic core to Vue: creates the game on mount,
@@ -20,18 +34,12 @@ export const useGame = (
 ) => {
   const gameState = shallowRef<GameState | null>(null)
   const aimPosition = shallowRef<AimPosition | null>(null)
-  /** SPIKE(01): handed to the touch aiming spike overlay. */
-  const spikeTouch = shallowRef<SpikeTouchAccess | null>(null)
   let game: Game | null = null
   let disposeDebugTools: (() => void) | null = null
-  let isGameplayRunning = false
 
-  /** Poki: gameplayStart on the first press and each resume, gameplayStop on pause and end. Never twice in a row. */
+  /** Poki: gameplayStart on the first press and each resume, gameplayStop on pause and end (the wrapper never repeats one). */
   const syncPokiGameplay = (status: GameStatus) => {
-    const isRunning = status === 'running'
-    if (isRunning === isGameplayRunning) return
-    isGameplayRunning = isRunning
-    if (isRunning) Poki.gameplayStart()
+    if (status === 'running') Poki.gameplayStart()
     else Poki.gameplayStop()
   }
 
@@ -49,7 +57,7 @@ export const useGame = (
   onMounted(() => {
     const canvas = canvasRef.value
     if (!canvas) return
-    game = createGame(canvas, level, { reducedMotion: prefersReducedMotion(), difficultyId })
+    game = createGame(canvas, level, { reducedMotion: prefersReducedMotion(), difficultyId, isTouchPrimary: IsTouchPrimary })
     gameState.value = game.getState()
     game.events.on('state', (state) => {
       gameState.value = state
@@ -59,7 +67,9 @@ export const useGame = (
       aimPosition.value = position
     })
     game.events.on('end', onFinished)
-    spikeTouch.value = game.spikeTouch
+    // Sent once per session (the wrapper skips later Rounds'), when the first Round's files are in.
+    game.events.on('loaded', Poki.gameLoadingFinished)
+    muteSessionAudioDuringAdBreaks()
     mountDebugToolsIfRequested(game)
   })
 
@@ -67,12 +77,14 @@ export const useGame = (
     disposeDebugTools?.()
     disposeDebugTools = null
     syncPokiGameplay('ended')
-    spikeTouch.value = null
     game?.dispose()
     game = null
   })
 
   const requestReload = () => game?.requestReload()
+  const pullTrigger = () => game?.pullTrigger()
+  const releaseTrigger = () => game?.releaseTrigger()
+  const pauseRound = () => game?.pause()
 
-  return { gameState, aimPosition, requestReload, spikeTouch }
+  return { gameState, aimPosition, requestReload, pullTrigger, releaseTrigger, pauseRound }
 }

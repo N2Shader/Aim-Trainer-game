@@ -10,6 +10,10 @@ A non-violent, target-only rail shooter for the Poki web platform. The player Cl
 One authored training course with its own layout and settings. The game has three.
 _Avoid_: Stage, map, mission
 
+**Unlocked**:
+A Level the player can start. Level 1 always is; each next Level is Unlocked by Clearing every Section of the one before it, on any Difficulty, and then all its Difficulties are open (ADR 0010).
+_Avoid_: Available, open
+
 **Level mechanic**:
 An extra rule a Level adds on top of the shared rules. v1 has Speed (Level 2: faster Camera rail and faster Target emergence) and Low light (Level 3: a dark scene where Targets are readable in moving spotlights). Level 1 has none.
 _Avoid_: Twist, modifier, gimmick
@@ -23,26 +27,30 @@ One timed play-through of a Level at a Difficulty, from start to Results.
 _Avoid_: Match, game, session, run
 
 **Paused**:
-A Round on hold after the mouse leaves pointer lock (Esc or a tab switch): the Timer, Emergence and Travel stop until the player presses again (ADR 0008). Before the first press, a Round waits as "ready", which isn't Paused.
+A Round on hold after the mouse leaves pointer lock (Esc or a tab switch) or a phone turns to portrait: the Timer, Emergence and Travel stop until the player presses again (ADR 0008, 0009). Before the first press, a Round waits as "ready", which isn't Paused.
 _Avoid_: Stopped, frozen
 
 **Timer**:
-The countdown of a Round, from the Level's time limit to zero. The Round ends when it reaches zero.
+The countdown of a Round, from the Level's time limit (plus 10 s on touch devices, ADR 0009) to zero. The Round ends when it reaches zero.
 _Avoid_: Clock, temporizador, time left (that's the Timer's current value)
 
 **Time penalty**:
 Seconds taken off the Timer as punishment, e.g. for hitting a No-shoot Target.
+
+**Time bonus**:
+Points added to the Score for the time left on the Timer when every Section is Cleared before it runs out (ADR 0010). A Round that runs out of time gets none.
+_Avoid_: Speed bonus, time points
 
 **Results**:
 The summary shown when a Round ends: score, time left on the Timer, accuracy and best score.
 _Avoid_: Game over, end screen
 
 **Camera rail**:
-The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player never moves the camera. With a mouse they turn the view freely at a Section, up to 45° to either side of its Look (ADR 0008); on touch they only aim.
+The fixed path the camera travels along during a Round, from Section to Section. The camera only moves when the current Section is Cleared; it never moves continuously while Targets are up. The player never moves the camera. With a mouse they turn the view freely at a Section, up to 45° to either side of its Look (ADR 0008); on touch a drag turns it the same way (ADR 0009).
 _Avoid_: Track, spline (implementation term), roller coaster
 
 **Hallway**:
-The walls and ceiling around the Camera rail that enclose a Level's world. Shots land on them and leave Impact marks, but Targets never emerge from them (those are a Section's walls). Each Level sets its layout, and no Difficulty changes it.
+The walls and ceiling around the Camera rail that enclose a Level's world: a model built from the Level's blockout. Shots land on them and leave Impact marks, but Targets never emerge from them (those are a Section's walls). Each Level sets its layout, and no Difficulty changes it.
 _Avoid_: Blockout (only the #debug boxes it is built from), room, boundary
 
 **Travel**:
@@ -140,7 +148,7 @@ Trying to fire while the Magazine is empty or reloading. Nothing fires and it is
 Hits divided by Shots in a Round.
 
 **Score**:
-Points earned in a Round. It never goes down.
+Points earned in a Round: Targets' points, plus the Time bonus when every Section is Cleared. It never goes down.
 _Avoid_: Points total
 
 **Best score**:

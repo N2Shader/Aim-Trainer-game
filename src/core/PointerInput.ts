@@ -1,7 +1,8 @@
-// Unified mouse + touch + pen input via Pointer Events. Holding the primary
-// pointer down holds the Machine gun's trigger; aim keeps following it, or
-// stays at the screen centre while the mouse is pointer-locked (ADR 0008).
-// The right mouse button asks for a Reload.
+// Mouse and pen input via Pointer Events. Holding the primary pointer down
+// holds the Machine gun's trigger; aim keeps following it, or stays at the
+// screen centre while the mouse is pointer-locked (ADR 0008) or the player
+// plays by touch (ADR 0009). Touch is TouchDragLook's: a finger on the canvas
+// turns the view and never fires. The right mouse button asks for a Reload.
 
 /** `PointerEvent.buttons` bit for the primary button (left mouse, finger, pen tip). */
 const PrimaryButtonMask = 1
@@ -19,7 +20,7 @@ const isSecondaryButtonPress = (event: PointerEvent) =>
 export interface PointerInputHandlers {
   /** Pointer moved; CSS pixels relative to the canvas. */
   onAim: (x: number, y: number) => void
-  /** Primary pointer went down: start firing. `pointerType` is 'mouse', 'touch' or 'pen'. */
+  /** Primary mouse button or pen tip went down: start firing. `pointerType` is 'mouse' or 'pen'. */
   onTriggerPull: (pointerType: string) => void
   /** Pointer lost (up, cancel, left the canvas, tab hidden): stop firing. */
   onTriggerRelease: () => void
@@ -36,10 +37,9 @@ export interface AimNdc {
 export interface PointerInput {
   /** Latest aim in NDC; one reused object, updated in place. */
   aimNdc: Readonly<AimNdc>
-  /** SPIKE(01): aims at CSS pixels relative to the canvas, for the touch spike's drag pad. */
-  setAimFromCanvasPixels: (x: number, y: number) => void
-  /** Centred: aim at the screen centre and ignore pointer positions (pointer lock). */
+  /** Centred: aim at the screen centre and ignore pointer positions (pointer lock, touch). */
   setAimCentered: (isCentered: boolean) => void
+  isAimCentered: () => boolean
   dispose: () => void
 }
 
@@ -57,8 +57,6 @@ export const createPointerInput = (
     onAim(x, y)
   }
 
-  const setAimFromCanvasPixels = (x: number, y: number) => setAimInRect(x, y, canvas.getBoundingClientRect())
-
   const updateAim = (event: PointerEvent) => {
     // A locked pointer's position is frozen; the camera turns instead.
     if (isAimCentered) return
@@ -73,6 +71,7 @@ export const createPointerInput = (
   }
 
   const handlePointerMove = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return
     if (isSecondaryButtonPress(event)) onReloadPress()
     // While firing, only the firing pointer aims, so a second finger can't drag the burst.
     if (firingPointerId !== null && event.pointerId !== firingPointerId) return
@@ -82,11 +81,12 @@ export const createPointerInput = (
   }
 
   const handlePointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return
     if (isSecondaryButtonPress(event)) {
       onReloadPress()
       return
     }
-    // Not `isPrimary`: a thumb on the HUD's Reload button is the primary touch, and a finger on the canvas must still fire.
+    // Not `isPrimary`: a touch elsewhere (the HUD's buttons) may be the primary pointer, and the pen must still fire.
     const isAnotherPointerFiring = firingPointerId !== null && firingPointerId !== event.pointerId
     if (isAnotherPointerFiring || event.button !== 0) return
     event.preventDefault()
@@ -132,5 +132,5 @@ export const createPointerInput = (
     aimNdc.y = 0
   }
 
-  return { aimNdc, setAimFromCanvasPixels, setAimCentered, dispose }
+  return { aimNdc, setAimCentered, isAimCentered: () => isAimCentered, dispose }
 }
