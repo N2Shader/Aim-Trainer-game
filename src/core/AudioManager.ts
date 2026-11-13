@@ -18,13 +18,15 @@ const LimiterThresholdDb = -3
 const LimiterRatio = 20
 const LimiterAttackSeconds = 0.003
 const LimiterReleaseSeconds = 0.1
+/** A volume or mute change glides to its new gain this fast (time constant), so a slider drag never clicks. */
+const GainChangeSeconds = 0.02
 
 export interface AudioManager extends SoundOutput {
   /** True for the length of a Poki ad break (linked in useGame). */
   setAdPlaying: (isPlaying: boolean) => void
-  /** 0..1, for the Options menu (ticket 12). */
+  /** 0..1, the Options menu's music volume (linked once per session in useGame). */
   setMusicVolume: (volume: number) => void
-  /** 0..1, for the Options menu (ticket 12). */
+  /** 0..1, the Options menu's effects volume. */
   setEffectsVolume: (volume: number) => void
   setMuted: (isMuted: boolean) => void
 }
@@ -119,6 +121,17 @@ const createAudioManager = (): AudioManager => {
       })
       .catch((error) => console.error('Music loop failed to load', error))
 
+  // Glides on a running context. While suspended (before the first press), the clock is stopped:
+  // a glide would only start on resume, so the first sounds would play at the old gain. Set it at once instead.
+  const changeGainWithoutClick = (gainNode: GainNode, gain: number) => {
+    if (audioContext.state !== 'running') {
+      gainNode.gain.cancelScheduledValues(0)
+      gainNode.gain.value = gain
+      return
+    }
+    gainNode.gain.setTargetAtTime(gain, audioContext.currentTime, GainChangeSeconds)
+  }
+
   const setAdPlaying = (isPlaying: boolean) => {
     isAdPlaying = isPlaying
     applyRunState()
@@ -139,15 +152,9 @@ const createAudioManager = (): AudioManager => {
     playEffect,
     startMusic,
     setAdPlaying,
-    setMusicVolume: (volume) => {
-      musicGain.gain.value = clampVolume(volume) * MusicLoop.volume
-    },
-    setEffectsVolume: (volume) => {
-      effectsGain.gain.value = clampVolume(volume)
-    },
-    setMuted: (isMuted) => {
-      masterGain.gain.value = isMuted ? 0 : 1
-    },
+    setMusicVolume: (volume) => changeGainWithoutClick(musicGain, clampVolume(volume) * MusicLoop.volume),
+    setEffectsVolume: (volume) => changeGainWithoutClick(effectsGain, clampVolume(volume)),
+    setMuted: (isMuted) => changeGainWithoutClick(masterGain, isMuted ? 0 : 1),
   }
 }
 

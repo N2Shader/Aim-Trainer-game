@@ -7,12 +7,15 @@ import { getNextDifficultyId, resolveLevelConfig } from './levels/Difficulty'
 import type { DifficultyId, LevelConfig } from './levels/types'
 import { Poki } from './platform/poki'
 import LevelSelect from './ui/LevelSelect.vue'
+import Options from './ui/Options.vue'
 import Results from './ui/Results.vue'
 
 // Lazy: three.js + core are their own chunk, kept out of the menu code.
 const GameView = defineAsyncComponent(() => import('./ui/GameView.vue'))
 
-type Screen = 'levelSelect' | 'game' | 'results'
+type Screen = 'levelSelect' | 'game' | 'results' | 'options'
+/** The menus the Options screen opens from, and goes back to. */
+type OptionsOpener = 'levelSelect' | 'results'
 
 /** A Round to play: the Level resolved for its Difficulty. */
 interface ActiveRound {
@@ -21,10 +24,17 @@ interface ActiveRound {
   level: LevelConfig
 }
 
-const { saveData, setSelectedLevel, setSelectedDifficulty, getBestScoreByLevelAndDifficulty, recordResults } =
-  useStorage()
+const {
+  saveData,
+  setSelectedLevel,
+  setSelectedDifficulty,
+  updatePlayerOptions,
+  getBestScoreByLevelAndDifficulty,
+  recordResults,
+} = useStorage()
 
 const screen = ref<Screen>('game')
+const optionsOpener = ref<OptionsOpener>('levelSelect')
 const activeRound = shallowRef<ActiveRound | null>(null)
 const lastRound = shallowRef<{ results: GameResults; isNewBest: boolean } | null>(null)
 /** Bumped on every start so restarts always remount a fresh game. */
@@ -77,6 +87,17 @@ const showLevelSelect = () => {
   if (!isAdBreakRunning) screen.value = 'levelSelect'
 }
 
+// Options are reachable from the menus only, never mid-Round.
+const showOptionsFrom = (opener: OptionsOpener) => {
+  if (isAdBreakRunning) return
+  optionsOpener.value = opener
+  screen.value = 'options'
+}
+
+const closeOptions = () => {
+  screen.value = optionsOpener.value
+}
+
 const selectDifficulty = (difficultyId: DifficultyId) => {
   if (!isAdBreakRunning) setSelectedDifficulty(difficultyId)
 }
@@ -95,6 +116,7 @@ startRound(getOpeningLevelId(saveData.value.selectedLevelId), saveData.value.sel
     :last-results="saveData.lastResults"
     @select="startRoundOnSelectedDifficulty"
     @select-difficulty="selectDifficulty"
+    @show-options="showOptionsFrom('levelSelect')"
   />
   <GameView
     v-else-if="screen === 'game' && activeRound"
@@ -111,5 +133,12 @@ startRound(getOpeningLevelId(saveData.value.selectedLevelId), saveData.value.sel
     @restart="restartRound"
     @try-harder="startRoundOnNextDifficulty"
     @back="showLevelSelect"
+    @show-options="showOptionsFrom('results')"
+  />
+  <Options
+    v-else-if="screen === 'options'"
+    :options="saveData.options"
+    @change="updatePlayerOptions"
+    @back="closeOptions"
   />
 </template>

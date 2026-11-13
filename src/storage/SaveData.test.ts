@@ -29,6 +29,35 @@ describe('Save data', () => {
     expect(parseSaveData({ selectedDifficultyId: 'nightmare' }).selectedDifficultyId).toBe('easy')
   })
 
+  it('starts old saves, with no options, at full music and effects volume, not muted', () => {
+    expect(parseSaveData({ selectedLevelId: 'level1', bestScores: {} }).options).toEqual({
+      musicVolume: 1,
+      effectsVolume: 1,
+      isMuted: false,
+    })
+  })
+
+  it('keeps the saved options', () => {
+    const options = { musicVolume: 0.25, effectsVolume: 0.6, isMuted: true }
+    expect(parseSaveData({ options }).options).toEqual(options)
+  })
+
+  it('keeps volumes within 0..1', () => {
+    const { options } = parseSaveData({ options: { musicVolume: -0.5, effectsVolume: 3, isMuted: false } })
+    expect(options).toEqual({ musicVolume: 0, effectsVolume: 1, isMuted: false })
+  })
+
+  it('falls back to the default for each unreadable option, keeping the others', () => {
+    const { options } = parseSaveData({ options: { musicVolume: 'loud', effectsVolume: Number.NaN, isMuted: 'yes' } })
+    expect(options).toEqual({ musicVolume: 1, effectsVolume: 1, isMuted: false })
+    expect(parseSaveData({ options: { musicVolume: 0.3 } }).options).toEqual({
+      musicVolume: 0.3,
+      effectsVolume: 1,
+      isMuted: false,
+    })
+    expect(parseSaveData({ options: [0.2, 0.4] }).options).toEqual({ musicVolume: 1, effectsVolume: 1, isMuted: false })
+  })
+
   it.each([null, 'corrupt', 42, [1, 2], { bestScores: 'lots', lastResults: { score: 'x' } }])(
     'falls back to defaults for corrupt data: %j',
     (raw) => {
@@ -37,6 +66,7 @@ describe('Save data', () => {
         selectedDifficultyId: 'easy',
         bestScores: {},
         lastResults: null,
+        options: { musicVolume: 1, effectsVolume: 1, isMuted: false },
       })
     },
   )

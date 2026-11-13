@@ -29,8 +29,6 @@ export interface TargetSpawnerOptions {
   targetTypes: Readonly<Record<string, TargetTypeConfig>>
   /** How far a Target's size may differ from its type's, as a fraction, either way. */
   sizeVariation: number
-  /** Targets appear in place instead of rising out of their wall. */
-  reducedMotion: boolean
   random: () => number
 }
 
@@ -52,10 +50,8 @@ export interface TargetSpawner {
 
 export const createTargetSpawner = (
   pool: TargetPool,
-  { targetTypes, sizeVariation, reducedMotion, random }: TargetSpawnerOptions,
+  { targetTypes, sizeVariation, random }: TargetSpawnerOptions,
 ): TargetSpawner => {
-  const emergeDuration = reducedMotion ? 0 : EmergeDuration
-
   const emergeTarget = (sectionTargetIndex: number, typeId: string, section: Object3D, spawnPoint: SpawnPoint) => {
     const type = targetTypes[typeId]
     // The Section already counts this Target as up: failing silently would leave it unclearable.
@@ -70,14 +66,14 @@ export const createTargetSpawner = (
     target.emergeFrom.set(spawnPoint.x, spawnPoint.topY - riseHeight, spawnPoint.z)
     // In the Section's frame the camera looks down -Z, so the unrotated shape faces it.
     section.add(target.mesh)
-    target.mesh.position.copy(emergeDuration > 0 ? target.emergeFrom : target.emergeTo)
+    target.mesh.position.copy(target.emergeFrom)
   }
 
-  const isEmerging = (target: Target) => target.emergeElapsed < emergeDuration
+  const isEmerging = (target: Target) => target.emergeElapsed < EmergeDuration
 
   const updateEmergeMotion = (target: Target, stepSeconds: number) => {
     target.emergeElapsed += stepSeconds
-    const progress = Math.min(1, target.emergeElapsed / emergeDuration)
+    const progress = Math.min(1, target.emergeElapsed / EmergeDuration)
     target.mesh.position.lerpVectors(target.emergeFrom, target.emergeTo, Easings.easeOutCubic(progress))
   }
 

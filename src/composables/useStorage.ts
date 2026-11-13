@@ -1,6 +1,7 @@
 import { readonly, ref } from 'vue'
 import type { GameResults } from '../core/types'
 import type { DifficultyId } from '../levels/types'
+import type { PlayerOptions } from '../storage/PlayerOptions'
 import { SaveDataStore } from '../storage/SaveData'
 
 // Module-level state: one shared copy of the save data for the whole app.
@@ -17,6 +18,12 @@ const setSelectedLevel = (levelId: string) => {
 
 const setSelectedDifficulty = (difficultyId: DifficultyId) => {
   saveData.value.selectedDifficultyId = difficultyId
+  persistSaveData()
+}
+
+/** Saves a change made on the Options screen. */
+const updatePlayerOptions = (changes: Partial<PlayerOptions>) => {
+  saveData.value.options = { ...saveData.value.options, ...changes }
   persistSaveData()
 }
 
@@ -37,6 +44,7 @@ export const useStorage = () => ({
   saveData: readonly(saveData),
   setSelectedLevel,
   setSelectedDifficulty,
+  updatePlayerOptions,
   getBestScoreByLevelAndDifficulty,
   recordResults,
 })

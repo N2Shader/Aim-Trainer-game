@@ -52,7 +52,7 @@ All game logic is **framework-agnostic** and lives in `core/`. It exposes a type
 ```
 src/
   core/            framework-agnostic game (no Vue imports)
-    Game.ts          entry point: createGame(canvas, level, { reducedMotion, difficultyId }) -> Game { events, getState, requestReload, pullTrigger, releaseTrigger, pause, dispose, debug }; renders at once, the Round runs from the first press
+    Game.ts          entry point: createGame(canvas, level, { difficultyId, isTouchPrimary }) -> Game { events, getState, requestReload, pullTrigger, releaseTrigger, pause, dispose, debug }; renders at once, the Round runs from the first press
     Engine.ts        renderer, scene, gameplay camera, ground + GridHelper, a small ambient light (0.3, a fill for every PBR material), gun camera + gun pass (the gun layer drawn over the world with cleared depth, near 0.01), resize, pixel-ratio cap
     AssetLoading.ts  one three.js LoadingManager per Game, given to every file loader (gun, KTX2 transcoder, muzzle flash, Impact marks, Target art): the Game's `loaded` event fires once all have loaded or failed (sounds aren't counted); every load must start while the Game is created, in one tick
     GameLoop.ts      fixed-timestep loop (1/60 s), clamps long frames, pauses when the tab is hidden
@@ -89,7 +89,7 @@ src/
     MachineGun.ts    fire-rate timer on the fixed step: hold the trigger -> Shots at `weapon.fireRate` while its Magazine allows; Dry fire once per pull, never at the fire rate; no Shots or Dry fire during Travel, but a Reload goes on
     Magazine.ts      the ammo state machine (no three): ready -> empty -> reloading -> ready; automatic Reload after `reloadDelay` or manual, early Reload allowed; no config means unlimited Shots
     ShotOutcomes.ts  what a resolved Shot does: the Target's reaction, Score, Time penalty, `hit` / `miss` events
-    AudioManager.ts  the session's Web Audio manager (`getSessionAudioManager`): one AudioContext for every Round, never disposed; music and effects gain under a master gain (mute) and a limiter; unlocks on the first press (capture phase, before the canvas starts the Round), suspends while the tab is hidden or a Poki ad break runs (`setAdPlaying`, linked once per session in useGame); volume and mute setters for ticket 12; one music loop that keeps going across Rounds
+    AudioManager.ts  the session's Web Audio manager (`getSessionAudioManager`): one AudioContext for every Round, never disposed; music and effects gain under a master gain (mute) and a limiter; unlocks on the first press (capture phase, before the canvas starts the Round), suspends while the tab is hidden or a Poki ad break runs (`setAdPlaying`, linked once per session in useGame); music volume, effects volume and mute setters for the Options screen (each glides its gain in ~0.1 s, so a slider never clicks); one music loop that keeps going across Rounds
     SoundEffects.ts  the sound list: each effect's file, volume, voice cap and pitch/loudness variation, plus the music loop. `url: null` is wired but silent until its file lands. Files today: Shot `lmg_fire01.mp3` (~2 s, 79 KB), Reload `gun_reload01.mp3` (~1.6 s, 4 KB), Hit `target_hit01.mp3` (~0.3 s, 1 KB), Dry fire `dry_fire01.mp3` (~0.2 s, 1 KB)
     EffectVoices.ts  one effect's voices: a ring of gain nodes (voice cap + 1); each play fades the oldest, so at most the cap sounds and sustained fire never stacks (ADR 0004); only the source node is new per play
     GameSounds.ts    which effect each Round moment plays (no Web Audio): Shot, Hit, Clear (the Hit sound), No-shoot, Dry fire, Reload (a Miss on a surface is silent); Round start (and the music) on the first run, not on a resume; Round end once
@@ -131,18 +131,19 @@ src/
   storage/
     LocalStore.ts    generic typed localStorage wrapper (try/catch on read and write)
     SaveData.ts      schema + validation + migration (old per-Level Best -> Easy Best), key `trainingday:v1`
+    PlayerOptions.ts the Options screen's settings in the save (music and effects volume 0..1, mute) and their validation; saves without them get full volume, not muted
   platform/
     poki.ts          the game's only access to `window.PokiSDK` (loaded by the script tag in `index.html`'s <head>): `Poki`, the PokiPlatform over it
     PokiPlatform.ts  the SDK behind Poki's rules (no window, tested with a fake SDK): init never rejects and a missing or blocked SDK makes every call a no-op; gameLoadingFinished once and always before the first gameplayStart; no event twice in a row; none during a commercialBreak, which stops gameplay first; `onAdBreakChange` for the audio mute
     PageScroll.ts    Space, the arrow keys and the wheel never scroll Poki's page (buttons and fields keep their keys)
   composables/
-    useGame.ts       bridges core events -> Vue refs, creates/disposes the game with the component; Poki: gameplayStart / gameplayStop follow the Round status, `loaded` sends gameLoadingFinished, ad breaks mute the session audio
+    useGame.ts       bridges core events -> Vue refs, creates/disposes the game with the component; Poki: gameplayStart / gameplayStop follow the Round status, `loaded` sends gameLoadingFinished; the first Game links the session audio once (a detached watch applies the saved volumes and mute, now and on every change; ad breaks mute it)
     inputDevice.ts   `IsTouchPrimary` (`pointer: coarse`): Fire and Reload buttons, touch time bonus
     useLandscapeRequired.ts true while a phone is held in portrait (ADR 0009), following rotation
-    useStorage.ts    shared reactive save data (selected level and Difficulty, Best per Level × Difficulty, last results)
+    useStorage.ts    shared reactive save data (selected level and Difficulty, Best per Level × Difficulty, last results, options)
   ui/
-    LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), ReloadButton.vue (manual Reload, pulses on Dry fire, bottom left), FireButton.vue (touch: hold to fire, bottom right), RotatePrompt.vue (phones in portrait), Results.vue, format.ts
-  App.vue          screen flow: opens on game -> results -> (Retry | Try Harder | Levels -> levelSelect -> game)
+    LevelSelect.vue, GameView.vue (lazy), Hud.vue, PlayPrompt.vue (ready / paused overlay), ReloadButton.vue (manual Reload, pulses on Dry fire, bottom left), FireButton.vue (touch: hold to fire, bottom right), RotatePrompt.vue (phones in portrait), Results.vue, Options.vue (music and effects volume, mute), format.ts
+  App.vue          screen flow: opens on game -> results -> (Retry | Try Harder | Levels -> levelSelect -> game); Results and levelSelect -> Options -> back to the one it came from
   main.ts
 public/
   basis/           three's Basis transcoder (`basis_transcoder.js` / `.wasm`, ~580 KB), fetched by fixed name by `KTX2Loader`; copied from `three/examples/jsm/libs/basis`, re-copy after a three upgrade
@@ -178,7 +179,8 @@ Open the dev server with `#debug` in the URL (e.g. `http://localhost:5173/#debug
 - Audio (ticket 11): plain Web Audio, one manager for the session. Every effect in the spec except Miss, which is silent by choice (Shot, Hit, Clear, No-shoot, Dry fire, Reload, Round start and end), and the music loop are wired; only Shot, Reload, Hit (also used for Clear) and Dry fire have files so far, the rest are silent until theirs arrive (no placeholder sounds).
 - Ammo per Difficulty (ticket 07, Level JSON `weapon.magazine`). Easy has unlimited Shots. Medium has a Magazine that reloads by itself after `reloadDelay`; R or right-click can start one early. Hard has a Magazine that stays empty until the player reloads with R, right-click or, on touch devices of any size (`pointer: coarse`), the Reload button, which shows bottom left while the Round runs, across from the Fire button. With a mouse there is no button; the HUD's Magazine line ends with "R to reload" while there is something to refill. Firing while empty or reloading is a Dry fire: never a Shot, one Dry fire click per pull, and on Hard the button pulses until the Reload ends. A press on the button never reaches the trigger.
 - 60 s round, 70 s on touch devices (or until every Section is Cleared) → results (score, time left, accuracy, best) → Retry, Try Harder (next Difficulty, hidden on Hard) or Levels. The Timer keeps running while the camera travels; the Machine gun doesn't fire then.
-- localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results.
+- Options (ticket 12): an unstyled Options screen, reached from Level select and Results (never mid-Round), with music volume, effects volume and mute. Changes apply at once, to the music playing over the menus too. There is no Reduced motion or Aim assist (ADR 0012).
+- localStorage: selected level and Difficulty, Best score per Level × Difficulty, last results, options.
 - Poki SDK (ticket 10): the script loads in `<head>`; the game plays without it. gameLoadingFinished when the first Round's files are in (or at the first press, if sooner), gameplayStart on the Round's first press and each resume, gameplayStop on pause, end and leaving. A commercialBreak runs before every Round but the opening one (Retry, Try Harder, Levels → start); no Game exists then, the session audio is suspended and the menu ignores presses. Space, the arrows and the wheel don't scroll the parent page.
 
 ### v1 (planned)

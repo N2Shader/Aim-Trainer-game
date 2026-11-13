@@ -15,7 +15,7 @@ Mechanics come first: shooting feel, Targets and the Round. Audio, art polish, U
 The full game, submitted to Poki:
 
 - 3 Levels × 3 Difficulties (Easy, Medium, Hard), each Level with its own route, layout, Target mix, look and Level mechanic.
-- Camera rail, Poki SDK, audio, styled menus/HUD and the v1 accessibility options.
+- Camera rail, Poki SDK, audio, styled menus/HUD and the Options menu (volume and mute).
 - Built in two milestones:
   - **M1:** Level 1 complete end to end.
   - **M2:** Levels 2 and 3 added as config, art and their Level mechanic.
@@ -30,7 +30,7 @@ The full game, submitted to Poki:
 - Gamepad or keyboard aiming.
 - Localization (English only, minimal text).
 - Any ads or analytics other than Poki's.
-- Accessibility options beyond Reduced motion and Aim assist (no Target size, Game speed or High contrast in v1).
+- Accessibility options: no Reduced motion or Aim assist (dropped in ticket 12, ADR 0012), and no Target size, Game speed or High contrast.
 
 ## Platform
 
@@ -78,7 +78,7 @@ The full game, submitted to Poki:
 - **Points:** flat per Target type (config tuning). No streak or combo multiplier.
 - **Time bonus:** clearing every Section before the Timer runs out adds points per second left (rate in Level config), touch +10 s included; it counts toward the Best score (ADR 0010).
 - **Accuracy:** Hits ÷ Shots. Dry fire is not a Shot.
-- **Best score:** kept per Level × Difficulty (9 total). Aim assist doesn't affect it.
+- **Best score:** kept per Level × Difficulty (9 total).
 
 ### Ammo by Difficulty
 
@@ -98,10 +98,10 @@ The full game, submitted to Poki:
 - **Level 3:** Low light. A dark scene where Targets are readable in moving spotlights. It's the same on every Difficulty. This is a known, accepted accessibility gap for low-vision players, and a mobile performance risk.
 - Mechanics are code; each Level switches its mechanic on in config, so adding a Level stays config-only.
 
-### Accessibility options
+### Options
 
-- **Reduced motion:** no camera sway or shake, and a gentler Camera rail. Defaults to the OS `prefers-reduced-motion` setting.
-- **Aim assist:** a small snap radius around Targets, applied to each Shot of a burst.
+- **Options menu:** music volume, effects volume and mute, reached from Level select and Results (never mid-Round), kept in the save.
+- **No accessibility options in v1:** Reduced motion and Aim assist were dropped (ADR 0012).
 
 ### Audio
 
@@ -117,7 +117,7 @@ A clean sci-fi HUD:
 
 - dark translucent panels and one accent colour
 - big touch-friendly buttons
-- snappy motion (≤200 ms) that respects Reduced motion
+- snappy motion (≤200 ms)
 - the HUD stays clear of Poki's mobile button
 
 Reference games and sites: pending from the user.

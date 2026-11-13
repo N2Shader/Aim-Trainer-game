@@ -2,6 +2,8 @@ import type { GameResults } from '../core/types'
 import { DefaultDifficultyId, isDifficultyId } from '../levels/Difficulty'
 import type { DifficultyId } from '../levels/types'
 import { createLocalStore } from './LocalStore'
+import { createDefaultPlayerOptions, parsePlayerOptions } from './PlayerOptions'
+import type { PlayerOptions } from './PlayerOptions'
 
 export const SaveDataKey = 'trainingday:v1'
 
@@ -15,6 +17,7 @@ export interface SaveData {
   /** Best score by level id, then by Difficulty. */
   bestScores: Record<string, BestScoresByDifficulty>
   lastResults: GameResults | null
+  options: PlayerOptions
 }
 
 const createDefaultSaveData = (): SaveData => ({
@@ -22,6 +25,7 @@ const createDefaultSaveData = (): SaveData => ({
   selectedDifficultyId: DefaultDifficultyId,
   bestScores: {},
   lastResults: null,
+  options: createDefaultPlayerOptions(),
 })
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -75,6 +79,7 @@ export const parseSaveData = (raw: unknown): SaveData => {
     selectedDifficultyId: isDifficultyId(raw.selectedDifficultyId) ? raw.selectedDifficultyId : DefaultDifficultyId,
     bestScores: parseBestScores(raw.bestScores),
     lastResults: parseGameResults(raw.lastResults),
+    options: parsePlayerOptions(raw.options),
   }
 }
 

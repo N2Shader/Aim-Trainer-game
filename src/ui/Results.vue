@@ -10,7 +10,7 @@ const props = defineProps<{
   isNewBest: boolean
 }>()
 
-const emit = defineEmits<{ restart: []; tryHarder: []; back: [] }>()
+const emit = defineEmits<{ restart: []; tryHarder: []; back: []; showOptions: [] }>()
 
 const nextDifficultyId = computed(() => getNextDifficultyId(props.results.difficultyId))
 </script>
@@ -28,5 +28,6 @@ const nextDifficultyId = computed(() => getNextDifficultyId(props.results.diffic
       Try Harder ({{ getDifficultyNameById(nextDifficultyId) }})
     </button>
     <button type="button" @click="emit('back')">Levels</button>
+    <button type="button" @click="emit('showOptions')">Options</button>
   </div>
 </template>

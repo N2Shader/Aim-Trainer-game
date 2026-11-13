@@ -13,7 +13,11 @@ defineProps<{
   lastResults: Readonly<GameResults> | null
 }>()
 
-const emit = defineEmits<{ select: [levelId: string]; selectDifficulty: [difficultyId: DifficultyId] }>()
+const emit = defineEmits<{
+  select: [levelId: string]
+  selectDifficulty: [difficultyId: DifficultyId]
+  showOptions: []
+}>()
 </script>
 
 <template>
@@ -45,5 +49,6 @@ const emit = defineEmits<{ select: [levelId: string]; selectDifficulty: [difficu
       Last Round: {{ lastResults.score }} points on {{ getDifficultyNameById(lastResults.difficultyId) }},
       {{ formatAccuracy(lastResults.accuracy) }} accuracy
     </p>
+    <button type="button" @click="emit('showOptions')">Options</button>
   </div>
 </template>

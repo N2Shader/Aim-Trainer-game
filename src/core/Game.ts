@@ -36,7 +36,7 @@ import { createWorld } from './World'
 export const createGame = (
   canvas: HTMLCanvasElement,
   level: LevelConfig,
-  { reducedMotion, difficultyId, isTouchPrimary }: GameOptions,
+  { difficultyId, isTouchPrimary }: GameOptions,
 ): Game => {
   const events = createEventBus<GameEvents>()
   const engine = createEngine(canvas, level.camera)
@@ -54,7 +54,6 @@ export const createGame = (
   const spawner = createTargetSpawner(pool, {
     targetTypes: level.targetTypes,
     sizeVariation: level.targetSizeVariation,
-    reducedMotion,
     random: Math.random,
   })
   const railCamera = createRailCamera(engine.camera, rail, level.travel)

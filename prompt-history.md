@@ -805,3 +805,19 @@ Answer: the slowness is low FPS while playing (not a freeze at load).
 > it works now, but I think we can add some more lights for this PC that has lot of power, how do you feel about adding "detect-gpu" pkg to help us here. so we can have different lights activating depending on the power of the GPU
 
 Follow-ups through the question prompt: "I got installed as an npm pkg why only a cdn? https://github.com/JaimeTorrealba/portfolio/blob/main/package.json" (answer: the package's benchmark data is fetched from unpkg at runtime unless self-hosted). "what other alternatives do I have? there has to be another pkg to help me measure the GPU power right?" (answer: detect-gpu and its forks are the only tier libraries). Choice: measure GPU time on the ready screen + fallback (ADR 0011).
+
+## Ticket 12: Options menu (Reduced motion, Aim assist, volume) — 2026-11-13
+
+### Prompt 1
+
+> /build-ticket 12
+
+Answers: "We skip this, save this answer, this game doesn't support reduce motion" (Reduced motion dropped; remove the existing emerge-skip code). Asked "what is aim assist?" twice; after the explanation: "No, drop it too". The Options menu holds music volume, effects volume and mute only. Test seam: save data options.
+
+### Prompt 2
+
+> /verify
+
+### Prompt 3
+
+> fix all the pre existing issues

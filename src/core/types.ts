@@ -56,8 +56,6 @@ export type GameEvents = {
 }
 
 export interface GameOptions {
-  /** Reduced motion setting; until the Options menu (ticket 12) it is the OS `prefers-reduced-motion`. */
-  reducedMotion: boolean
   /** The Difficulty `level` was resolved for; the Round only reports it in its Results. */
   difficultyId: DifficultyId
   /** Touch is the device's main input (`pointer: coarse`): the Round gets the touch time bonus. */

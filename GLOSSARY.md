@@ -152,5 +152,5 @@ Points earned in a Round: Targets' points, plus the Time bonus when every Sectio
 _Avoid_: Points total
 
 **Best score**:
-The highest Score the player has reached on one Level at one Difficulty. Aim assist doesn't affect it.
+The highest Score the player has reached on one Level at one Difficulty.
 _Avoid_: High score, record
