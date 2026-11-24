@@ -821,3 +821,27 @@ Answers: "We skip this, save this answer, this game doesn't support reduce motio
 ### Prompt 3
 
 > fix all the pre existing issues
+
+## Ticket 13: glTF loading per Level — 2026-11-13
+
+### Prompt 1
+
+> /build-ticket 13
+
+Answers: loading status before 'ready' ("Loading…", presses ignored until every file has loaded or failed); `hallway.model` in the Level JSON; fallbacks: Hallway → blockout shell, muzzle flash → none (no gun placeholder); `pnpm build` once at the end for the size check. Test seams: Level model lookup, Hallway placeholder walls.
+
+## Hallway ends: interior-mapped planes close the Hallway's open ends — 2026-11-24 12:00
+
+### Prompt 1
+
+> Currently there are 2 big black sppaces that the player can see, this are spaces without a "door" or a wall and they are located at the begining and at the end of the lvl. can you take this concept: https://lab.jaimetorrealba.com/interiorplane and implement the same technique to fill those holes.
+>
+> Do you need something from me? or can you find good textures that combine with the look and feel of the current lvl
+
+### Prompt 2
+
+> is this technique good for performance right?
+
+### Prompt 3
+
+> Can we remove the cursor at all. no target cursor in on play

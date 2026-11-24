@@ -1,6 +1,6 @@
 // Mouse free look (ADR 0008): three's PointerLockControls locks the pointer to
-// the canvas and turns the camera with the mouse, so the crosshair is the
-// screen centre. Touch and pen have no pointer lock and keep aiming under the
+// the canvas and turns the camera with the mouse, so Shots go to the
+// screen centre (no crosshair is drawn). Touch and pen have no pointer lock and keep aiming under the
 // finger with the Section's fixed view.
 
 import type { PerspectiveCamera } from 'three'

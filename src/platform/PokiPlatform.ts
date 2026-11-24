@@ -52,8 +52,8 @@ export const createPokiPlatform = (sdk: PokiSdk | undefined): PokiPlatform => {
     sdk?.gameLoadingFinished()
   }
 
-  // Poki's order is gameLoadingFinished → gameplayStart. A press before the files are loaded
-  // means the player is already playing, so loading counts as finished from then.
+  // Poki's order is gameLoadingFinished → gameplayStart. The Round can't start while its files
+  // load, but if gameplay ever starts first, loading counts as finished from then.
   const gameplayStart = () => {
     if (isGameplayRunning || isAdBreak) return
     gameLoadingFinished()

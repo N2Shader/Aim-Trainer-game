@@ -4,9 +4,12 @@ import type { GameStatus } from '../core/types'
 
 const props = defineProps<{ status: GameStatus }>()
 
-const message = computed(() =>
-  props.status === 'paused' ? 'Paused. Click or tap to resume' : 'Click or tap when ready to begin',
-)
+const MessagesByStatus: Partial<Record<GameStatus, string>> = {
+  loading: 'Loading…',
+  paused: 'Paused. Click or tap to resume',
+}
+
+const message = computed(() => MessagesByStatus[props.status] ?? 'Click or tap when ready to begin')
 </script>
 
 <template>

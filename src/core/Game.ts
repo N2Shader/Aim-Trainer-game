@@ -120,6 +120,7 @@ export const createGame = (
     },
     onLookTurn: railCamera.limitPlayerTurn,
   })
+  events.on('loaded', playControl.markLoaded) // 'loading', ignoring presses, until then (ADR 0002)
 
   const getState = (): GameState => ({
     status: playControl.getStatus(),
@@ -233,7 +234,7 @@ export const createGame = (
     events.clear()
   }
 
-  // Renders the rail start behind the "ready" prompt; `update` holds the Round until the first press.
+  // Renders the rail start behind the "loading", then "ready", prompt; `update` holds the Round until the first press.
   loop.start()
 
   return {

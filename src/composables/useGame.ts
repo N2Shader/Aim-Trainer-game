@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import { getSessionAudioManager } from '../core/AudioManager'
 import type { AudioManager } from '../core/AudioManager'
 import { createGame } from '../core/Game'
-import type { AimPosition, Game, GameResults, GameState, GameStatus } from '../core/types'
+import type { Game, GameResults, GameState, GameStatus } from '../core/types'
 import type { DifficultyId, LevelConfig } from '../levels/types'
 import { Poki } from '../platform/poki'
 import { IsTouchPrimary } from './inputDevice'
@@ -53,7 +53,6 @@ export const useGame = (
   onFinished: (results: GameResults) => void,
 ) => {
   const gameState = shallowRef<GameState | null>(null)
-  const aimPosition = shallowRef<AimPosition | null>(null)
   let game: Game | null = null
   let disposeDebugTools: (() => void) | null = null
 
@@ -83,9 +82,6 @@ export const useGame = (
       gameState.value = state
       syncPokiGameplay(state.status)
     })
-    game.events.on('aim', (position) => {
-      aimPosition.value = position
-    })
     game.events.on('end', onFinished)
     // Sent once per session (the wrapper skips later Rounds'), when the first Round's files are in.
     game.events.on('loaded', Poki.gameLoadingFinished)
@@ -106,5 +102,5 @@ export const useGame = (
   const releaseTrigger = () => game?.releaseTrigger()
   const pauseRound = () => game?.pause()
 
-  return { gameState, aimPosition, requestReload, pullTrigger, releaseTrigger, pauseRound }
+  return { gameState, requestReload, pullTrigger, releaseTrigger, pauseRound }
 }

@@ -1,5 +1,6 @@
-// The Hallway's art: one sci-fi hallway glTF, already shaped like the Camera rail's inverted U and
-// modelled on the #debug blockout. It encloses the world, stops Shots and takes Impact marks; Targets
+// The Hallway's art: the glTF the Level JSON names (`hallway.model`; Level 1's is a sci-fi hallway
+// already shaped like the Camera rail's inverted U), modelled on the #debug blockout. A missing or
+// failed model calls `onMissing`. It encloses the world, stops Shots and takes Impact marks; Targets
 // never emerge from it (those are a Section's walls). Its own (lit, PBR) materials are kept as
 // loaded, lit by its ceiling lights (HallwayLights), the bounce light and a small ambient light.
 // The .glb has meshopt-compressed geometry, which
@@ -11,7 +12,6 @@ import type { LoadingManager, Mesh, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh'
-import HallwayModelUrl from '../assets/models/sci-fi-hallway.glb?url'
 import { disposeModelMeshes } from './ModelDisposal'
 
 /**
@@ -40,11 +40,20 @@ const collectShootableMeshes = (root: Object3D): Mesh[] => {
   return meshes
 }
 
-/** `onLoaded` gets the model's root, in the scene, once the meshes are in `meshes`. `loadingManager` counts the model among the Round's files. */
+export interface HallwayModelOptions {
+  /** The Level's model (ModelFiles); null when its file name matches no model. */
+  modelUrl: string | null
+  /** Counts the model among the Round's files. */
+  loadingManager: LoadingManager
+  /** Gets the model's root, in the scene, once the meshes are in `meshes`. */
+  onLoaded: (root: Object3D) => void
+  /** No model: its file is missing or failed to load. Called before the manager counts it as done. */
+  onMissing: () => void
+}
+
 export const createHallwayModel = (
   parent: Object3D,
-  loadingManager: LoadingManager,
-  onLoaded: (root: Object3D) => void,
+  { modelUrl, loadingManager, onLoaded, onMissing }: HallwayModelOptions,
 ): HallwayModel => {
   const meshes: Mesh[] = []
   let root: Object3D | null = null
@@ -60,15 +69,25 @@ export const createHallwayModel = (
     onLoaded(root)
   }
 
-  new GLTFLoader(loadingManager).setMeshoptDecoder(MeshoptDecoder).load(
-    HallwayModelUrl,
-    (gltf) => {
-      if (isDisposed) disposeModelMeshes(gltf.scene)
-      else showLoadedModel(gltf.scene)
-    },
-    undefined,
-    (error) => console.error('Hallway model failed to load', error),
-  )
+  const loadHallwayModelFromUrl = (url: string) =>
+    new GLTFLoader(loadingManager).setMeshoptDecoder(MeshoptDecoder).load(
+      url,
+      (gltf) => {
+        if (isDisposed) disposeModelMeshes(gltf.scene)
+        else showLoadedModel(gltf.scene)
+      },
+      undefined,
+      (error) => {
+        console.error('Hallway model failed to load', error)
+        if (!isDisposed) onMissing()
+      },
+    )
+
+  if (modelUrl) loadHallwayModelFromUrl(modelUrl)
+  else {
+    console.error('The Level names a Hallway model that is not in src/assets/models')
+    onMissing()
+  }
 
   const dispose = () => {
     isDisposed = true

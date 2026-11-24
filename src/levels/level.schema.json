@@ -118,6 +118,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "model",
         "splitPoints",
         "width",
         "height",
@@ -125,8 +126,13 @@
         "startPadding",
         "endPadding"
       ],
-      "description": "The blockout the Hallway model is built from: one box per rail stretch, drawn and exported by #debug. Keep their outer shell clear of every Section's Spawn points. Sizes in metres.",
+      "description": "The Hallway model, and the blockout it is built from: one box per rail stretch, drawn and exported by #debug. Keep their outer shell clear of every Section's Spawn points. Sizes in metres.",
       "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.glb$",
+          "description": "File name of the Hallway's glTF in src/assets/models, loaded when the Level starts. If it is missing, the blockout's outer shell stands in for it."
+        },
         "splitPoints": {
           "type": "array",
           "items": {
@@ -158,6 +164,39 @@
           "type": "number",
           "minimum": 0,
           "description": "Extends the last box past the rail end, e.g. to hold the last Section's walls."
+        },
+        "ends": {
+          "type": "array",
+          "description": "Closes the model's open ends with a Hallway end each: a flat plane showing a fake stretch of corridor behind it, ending in a closed door (interior mapping). Shots pass through it. None if left out; the blockout's placeholder never uses them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["position", "yaw", "width", "height", "depth"],
+            "properties": {
+              "position": {
+                "$ref": "#/definitions/vec3",
+                "description": "The middle of the opening's bottom edge, on the floor."
+              },
+              "yaw": {
+                "type": "number",
+                "description": "Degrees about the vertical. At 0 the player sees it looking towards -Z; 180 when the opening is ahead on +Z."
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The opening's inner width; a few centimetres more tucks its edges into the model's walls."
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "depth": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "How far the fake corridor seems to go behind the plane."
+              }
+            }
+          }
         }
       }
     },

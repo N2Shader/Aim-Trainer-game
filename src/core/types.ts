@@ -1,13 +1,17 @@
 import type { AmbientLight, Camera, PerspectiveCamera, Scene } from 'three'
 import type { DifficultyId, LevelConfig, LookAtConfig } from '../levels/types'
 import type { EventBus } from './Events'
+import type { HallwayEnds } from './HallwayEnds'
 import type { HallwayLights } from './HallwayLights'
 import type { MachineGunMagazineSnapshot } from './MachineGun'
 import type { MachineGunModel } from './MachineGunModel'
 import type { Rail } from './Rail'
 
-/** 'ready' waits for the player's first press; 'paused' for a press after the mouse left pointer lock (ADR 0008) or a phone turned to portrait (ADR 0009). */
-export type GameStatus = 'ready' | 'running' | 'paused' | 'ended'
+/**
+ * 'loading' waits for the Round's files (ADR 0002), ignoring presses; 'ready' waits for the player's first press;
+ * 'paused' for a press after the mouse left pointer lock (ADR 0008) or a phone turned to portrait (ADR 0009).
+ */
+export type GameStatus = 'loading' | 'ready' | 'running' | 'paused' | 'ended'
 
 export interface ScoreSnapshot {
   score: number
@@ -84,6 +88,8 @@ export interface GameDebugAccess {
   ambientLight: AmbientLight
   /** The Hallway's ceiling rect lights: shared colour and intensity. */
   hallwayLights: Pick<HallwayLights, 'settings' | 'applyLightSettings'>
+  /** The fake corridors closing the Hallway model's open ends: their shared look, and each end's depth from `level.hallway.ends`. */
+  hallwayEnds: Pick<HallwayEnds, 'look' | 'applyHallwayEndSettings'>
   /** Bakes the bounce light again, e.g. after tuning the lights. */
   rebakeBounceLight: () => void
   /** Re-reads `level.rail.points` and each Section's `at` and look, re-places the Sections and puts the camera back at its stop. */

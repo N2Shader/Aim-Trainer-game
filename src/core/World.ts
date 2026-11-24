@@ -1,4 +1,5 @@
-// The Level's world along the Camera rail: the Hallway model around it, and one group
+// The Level's world along the Camera rail: the Hallway model around it (or, if the model is
+// missing, its placeholder), and one group
 // per Section, on the ground below the Section's rail point and turned to face
 // the Section's view (along the rail, turned by its look's yaw), so its walls,
 // Spawn points and Targets are authored in the Section's own frame (x right, y up,
@@ -8,9 +9,14 @@ import { Group, Vector3 } from 'three'
 import type { Camera, LoadingManager, Object3D, Scene, WebGLRenderer } from 'three'
 import type { LevelConfig, SectionConfig } from '../levels/types'
 import { createBounceLight } from './BounceLight'
+import { createHallwayEnds } from './HallwayEnds'
+import type { HallwayEnds } from './HallwayEnds'
 import { createHallwayLights } from './HallwayLights'
 import type { HallwayLights } from './HallwayLights'
 import { createHallwayModel } from './HallwayModel'
+import { createHallwayPlaceholder } from './HallwayPlaceholder'
+import type { HallwayPlaceholder } from './HallwayPlaceholder'
+import { getModelUrlByFileName } from './ModelFiles'
 import type { Rail } from './Rail'
 import { getSectionLook, turnByYaw } from './SectionLook'
 import { getSpawnPointsForWalls } from './SpawnPoints'
@@ -26,12 +32,14 @@ export interface WorldSection {
 
 export interface World {
   sections: readonly WorldSection[]
-  /** Every Section wall and Hallway surface; Shots that land on one are Misses. The Hallway's join once its model has loaded. */
+  /** Every Section wall and Hallway surface; Shots that land on one are Misses. The Hallway's join once its model (or its placeholder) is up. */
   wallMeshes: readonly Object3D[]
   /** Re-places every Section, e.g. after a debug edit of the rail, a Section's `at` or its look. */
   placeOnRail: () => void
   /** The Hallway's ceiling lights; #debug tunes them. */
   hallwayLights: HallwayLights
+  /** The fake corridors closing the Hallway model's open ends; #debug tunes them. */
+  hallwayEnds: HallwayEnds
   /** Bakes the bounce light again with the lights' current settings (#debug); no-op until the model has loaded. */
   rebakeBounceLight: () => void
   /** Moves the Hallway's lights over to the panels nearest the camera; call every step, also while paused (#debug scrub). */
@@ -63,20 +71,34 @@ export const createWorld = (
   const wallMeshes: Object3D[] = [...walls.meshes]
   const hallwayLights = createHallwayLights(scene, camera)
   const bounceLight = createBounceLight(scene, renderer)
+  const hallwayEnds = createHallwayEnds(scene, level.hallway.ends ?? [])
   let hallwayRoot: Object3D | null = null
 
   // With every panel lit, so the bounce has the whole Hallway's light, not just the panels near the camera.
   const bakeBounceLight = (root: Object3D) => hallwayLights.withEveryPanelLit(() => bounceLight.bakeAround(root))
 
-  // Lights first: the bounce bake captures the Hallway as they light it.
+  // Lights and ends first: the bounce bake captures the Hallway as they light and close it.
   const lightHallway = (root: Object3D) => {
     hallwayRoot = root
     wallMeshes.push(...hallwayModel.meshes)
+    hallwayEnds.show()
     hallwayLights.addLightsForModel(root)
     bakeBounceLight(root)
   }
 
-  const hallwayModel = createHallwayModel(scene, loadingManager, lightHallway)
+  // Without its model, the Hallway is the blockout's shell: unlit, so no lights or bounce bake.
+  let hallwayPlaceholder: HallwayPlaceholder | null = null
+  const putUpHallwayPlaceholder = () => {
+    hallwayPlaceholder = createHallwayPlaceholder(scene, level, rail)
+    wallMeshes.push(...hallwayPlaceholder.meshes)
+  }
+
+  const hallwayModel = createHallwayModel(scene, {
+    modelUrl: getModelUrlByFileName(level.hallway.model),
+    loadingManager,
+    onLoaded: lightHallway,
+    onMissing: putUpHallwayPlaceholder,
+  })
   const railPoint = new Vector3()
   const forward = new Vector3()
 
@@ -97,13 +119,25 @@ export const createWorld = (
   const dispose = () => {
     walls.dispose()
     bounceLight.dispose()
+    hallwayEnds.dispose()
     hallwayLights.dispose()
     hallwayModel.dispose()
+    hallwayPlaceholder?.dispose()
+    hallwayPlaceholder = null
     hallwayRoot = null
     sections.forEach(({ group }) => scene.remove(group))
   }
 
   placeOnRail()
 
-  return { sections, wallMeshes, placeOnRail, hallwayLights, rebakeBounceLight, update: hallwayLights.update, dispose }
+  return {
+    sections,
+    wallMeshes,
+    placeOnRail,
+    hallwayLights,
+    hallwayEnds,
+    rebakeBounceLight,
+    update: hallwayLights.update,
+    dispose,
+  }
 }

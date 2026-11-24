@@ -126,6 +126,8 @@ export interface RailConfig {
  * Sizes in metres.
  */
 export interface HallwayConfig {
+  /** File name of the Hallway's glTF in src/assets/models; if it is missing, the blockout's outer shell stands in for it. */
+  model: string
   /** Rail points, counted from 1, where one box ends and the next begins. */
   splitPoints: number[]
   /** The room around the rail, half on each side. */
@@ -137,6 +139,25 @@ export interface HallwayConfig {
   startPadding: number
   /** Extends the last box past the rail end, e.g. to hold the last Section's walls. */
   endPadding: number
+  /** Closes the model's open ends with a Hallway end each; none if left out. Not used by the blockout's placeholder. */
+  ends?: HallwayEndConfig[]
+}
+
+/**
+ * A Hallway end: a flat plane across one of the Hallway model's open ends that shows a fake stretch of
+ * corridor behind it, ending in a closed door (interior mapping: no geometry behind the plane). Shots
+ * pass through it. Sizes in metres.
+ */
+export interface HallwayEndConfig {
+  /** The middle of the opening's bottom edge, on the floor. */
+  position: Vec3Tuple
+  /** Degrees about the vertical. At 0 the player sees it looking towards -Z; 180 when the opening is ahead on +Z. */
+  yaw: number
+  /** The opening's inner size; a few centimetres more tucks its edges into the model's walls. */
+  width: number
+  height: number
+  /** How far the fake corridor seems to go behind the plane. */
+  depth: number
 }
 
 /** The camera's glide from one Section to the next. */

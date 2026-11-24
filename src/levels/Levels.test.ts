@@ -5,6 +5,7 @@ import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { getHallwayBoxes } from '../core/HallwayBoxes'
 import { isPointInHallwayBox } from '../core/HallwayPanels'
+import { getModelUrlByFileName } from '../core/ModelFiles'
 import { createRail } from '../core/Rail'
 import { getSectionLook, turnByYaw } from '../core/SectionLook'
 import { getSpawnPointsForWalls, WallDepth } from '../core/SpawnPoints'
@@ -65,6 +66,10 @@ describe.each(Levels)('$name', (level) => {
         expect(boxes.some((box) => isPointInHallwayBox(box, point, MinHallwayClearance))).toBe(true),
       ),
     )
+  })
+
+  it('names a Hallway model that is in src/assets/models', () => {
+    expect(getModelUrlByFileName(level.hallway.model), `no model "${level.hallway.model}"`).not.toBeNull()
   })
 
   it("has a Spawn point for every Target of an 'all' Section, and at least one in every Section", () => {

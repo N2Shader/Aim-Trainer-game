@@ -1,4 +1,5 @@
-// The Round's play state (ADR 0008): it waits 'ready' for the player's first
+// The Round's play state (ADR 0008): it waits 'loading' until the Round's files are in
+// (ADR 0002), with presses ignored, then waits 'ready' for the player's first
 // press, runs, pauses when the mouse leaves pointer lock (Esc), and resumes on
 // the next press. With a mouse, a press locks the pointer and the Round plays
 // once the lock is granted; touch and pen play at once, with no lock. If the
@@ -24,6 +25,8 @@ export interface PlayControlOptions {
 
 export interface PlayControl {
   getStatus: () => GameStatus
+  /** Every file of the Round has loaded or failed: 'loading' becomes 'ready'. */
+  markLoaded: () => void
   /** A press while the Round isn't running: plays (or locks the pointer first). False when it's running. */
   handlePlayPress: (pointerType: string) => boolean
   /** Pauses a running Round until the next press; the pointer is released. */
@@ -36,7 +39,7 @@ export interface PlayControl {
 }
 
 export const createPlayControl = ({ camera, canvas, input, onChange, onLookTurn }: PlayControlOptions): PlayControl => {
-  let status: GameStatus = 'ready'
+  let status: GameStatus = 'loading'
   let isDebugPaused = false
 
   const setStatus = (nextStatus: GameStatus) => {
@@ -69,9 +72,13 @@ export const createPlayControl = ({ camera, canvas, input, onChange, onLookTurn 
     onTurn: onLookTurn,
   })
 
+  const markLoaded = () => {
+    if (status === 'loading') setStatus('ready')
+  }
+
   const handlePlayPress = (pointerType: string) => {
     if (status === 'running') return false
-    if (status === 'ended' || isDebugPaused) return true
+    if (status === 'loading' || status === 'ended' || isDebugPaused) return true
     if (pointerType === 'mouse' && pointerLock.isSupported) pointerLock.requestLock()
     else play()
     return true
@@ -82,7 +89,7 @@ export const createPlayControl = ({ camera, canvas, input, onChange, onLookTurn 
     onPress: () => {
       if (!input.isAimCentered()) {
         input.setAimCentered(true)
-        // The crosshair moves to the centre.
+        // Shots now go to the screen centre; the state tells the UI.
         onChange()
       }
       handlePlayPress('touch')
@@ -116,6 +123,7 @@ export const createPlayControl = ({ camera, canvas, input, onChange, onLookTurn 
 
   return {
     getStatus: () => status,
+    markLoaded,
     handlePlayPress,
     pause,
     end,

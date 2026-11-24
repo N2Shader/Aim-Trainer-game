@@ -27,7 +27,7 @@ const GridLineColor = 0x24303d
  * lower; the ground goes under them, so it never fills them or z-fights with the floor. It only
  * shows beyond the Hallway's open ends.
  */
-const GroundDepth = 0.2
+export const GroundDepth = 0.2
 /**
  * Small: the Hallway's ceiling lights and bounce light do most of the lighting. Lights only lit
  * materials (the Hallway model, the Machine gun model, Targets with art); the rest is unlit (MeshBasicMaterial).

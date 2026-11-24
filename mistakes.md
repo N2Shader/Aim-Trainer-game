@@ -66,3 +66,8 @@
 ## 2026-11-13
 - Ticket 12: the user asked "what is aim assist?" in a question prompt. I answered in plain text and opened another prompt right after, so they couldn't see the answer and asked twice more. Lesson: in Zed, put any explanation the user needs to answer inside the AskUserQuestion question itself; text written before the prompt isn't on their screen.
 - Ticket 12: I made every volume and mute change glide with `setTargetAtTime(…, currentTime)`, including the saved values applied at load. The AudioContext is still suspended then, its clock stopped at 0, so the glide would only run after the first press: a muted player would hear the first sounds fade out. The spec review caught it. Lesson: Web Audio automation runs on the context's clock; while it's suspended, set values directly and glide only on a running context.
+- Ticket 13: making the first `getModelUrlByFileName` test pass, I also wrote `?? null` for the unknown-name case, so that case's test never ran red. Lesson: the green step writes only what the current test needs; a fallback branch waits for its own failing test.
+- Ticket 13: the new 'loading' status made a PokiPlatform comment false ("a press before the files are loaded means the player is already playing"). I updated CLAUDE.md's Poki line but missed the code comment. Code review caught it. Lesson: when a change removes a case, grep the code comments for it as well as the docs.
+
+## 2026-11-24
+- Hallway ends: I wrote the new schema entry's `$ref` as `#/$defs/vec3` from habit, but this schema keeps its shared parts under `definitions`, so the editor would have failed to resolve it. Caught on a grep before handing over. Lesson: before adding a `$ref` to an existing schema, copy the form its other `$ref`s use.

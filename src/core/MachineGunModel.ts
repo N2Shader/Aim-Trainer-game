@@ -20,12 +20,10 @@ import { disposeModelMeshes } from './ModelDisposal'
 import { createMuzzleFlashModel } from './MuzzleFlashModel'
 import { attachAtMuzzle } from './MuzzlePoint'
 
-// KTX2Loader fetches `basis_transcoder.js` / `.wasm` by fixed name from this folder, so they
-// live in `public/basis/` (copied from three/examples/jsm/libs/basis; re-copy after a three upgrade).
-const BasisTranscoderPath = `${import.meta.env.BASE_URL}basis/`
-
+// With no transcoder path, KTX2Loader finds `basis_transcoder.js` / `.wasm` through
+// `new URL(…, import.meta.url)`, which Vite bundles as hashed files next to the chunk.
 const createKtx2LoaderForRenderer = (renderer: WebGLRenderer, loadingManager: LoadingManager) =>
-  new KTX2Loader(loadingManager).setTranscoderPath(BasisTranscoderPath).detectSupport(renderer)
+  new KTX2Loader(loadingManager).detectSupport(renderer)
 
 /** Where Shots leave from, in camera space, until the gun has loaded: roughly where its barrel will be. */
 const FallbackMuzzleInCamera = new Vector3(0.1, -0.15, -0.6)

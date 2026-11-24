@@ -50,8 +50,12 @@ The fixed path the camera travels along during a Round, from Section to Section.
 _Avoid_: Track, spline (implementation term), roller coaster
 
 **Hallway**:
-The walls and ceiling around the Camera rail that enclose a Level's world: a model built from the Level's blockout. Shots land on them and leave Impact marks, but Targets never emerge from them (those are a Section's walls). Each Level sets its layout, and no Difficulty changes it.
+The walls and ceiling around the Camera rail that enclose a Level's world: a model built from the Level's blockout (if the model is missing, plain walls on the blockout's outer shell stand in). Shots land on them and leave Impact marks, but Targets never emerge from them (those are a Section's walls). Each Level sets its layout, and no Difficulty changes it.
 _Avoid_: Blockout (only the #debug boxes it is built from), room, boundary
+
+**Hallway end**:
+A flat plane across one of the Hallway model's open ends that shows a fake stretch of corridor behind it, ending in a closed door (interior mapping: nothing is built behind the plane). It is scenery only: Shots pass through it and leave no Impact mark (a Shot there is still a Miss). Each Level lists its own in the Level JSON.
+_Avoid_: Door (only the painted one at its back), portal, cap
 
 **Travel**:
 The camera's glide along the Camera rail from a Cleared Section to the next one, at the Level's travel speed and easing. The Timer keeps running during Travel; the Machine gun doesn't fire. With a mouse, the player can still look around.

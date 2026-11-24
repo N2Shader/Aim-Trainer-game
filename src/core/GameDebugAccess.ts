@@ -44,6 +44,7 @@ export const createGameDebugAccess = ({
   machineGunModel,
   ambientLight: engine.ambientLight,
   hallwayLights: world.hallwayLights,
+  hallwayEnds: world.hallwayEnds,
   rebakeBounceLight: world.rebakeBounceLight,
   refreshWorld: () => {
     rail.setPoints(level.rail.points)
