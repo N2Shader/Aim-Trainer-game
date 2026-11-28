@@ -4,6 +4,8 @@
 //   and dragging turns the view (the look a Section can copy).
 // - orbit: the Round is paused; an orbit camera looks at the whole course and
 //   draws the gameplay camera's frustum.
+// - targets: scrub, with one Target of every type in a row in front of the camera
+//   (TargetGallery), to build and check them under the Hallway's lights.
 
 import { CameraHelper, PerspectiveCamera } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -13,7 +15,10 @@ import type { GameDebugAccess } from '../core/types'
 import type { LookAtConfig } from '../levels/types'
 import { createScrubLookDrag } from './ScrubLookDrag'
 
-export type DebugViewMode = 'play' | 'scrub' | 'orbit'
+export type DebugViewMode = 'play' | 'scrub' | 'orbit' | 'targets'
+
+/** Modes where the wheel and drag move the gameplay camera along the rail. */
+const isScrubView = (mode: DebugViewMode) => mode === 'scrub' || mode === 'targets'
 
 /** Rail progress per wheel pixel: one mouse-wheel notch (~100 px) moves 5% of the rail. */
 const ScrubProgressPerWheelPixel = 0.0005
@@ -77,7 +82,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
     frustumHelper.visible = isOrbit
     access.setRenderCamera(isOrbit ? orbitCamera : null)
     access.setPaused(activeMode !== 'play')
-    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
+    if (isScrubView(activeMode)) scrubCamera.placeAt(params.progress, params.look)
     // Puts the gameplay camera back where the Round has it.
     if (activeMode === 'play') access.refreshWorld()
   }
@@ -99,14 +104,14 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   const setScrubProgress = (progress: number) => {
     if (scrubCamera.isTraveling()) return
     params.progress = clampProgress(progress)
-    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
+    if (isScrubView(activeMode)) scrubCamera.placeAt(params.progress, params.look)
   }
 
   const setScrubLook = (look: Readonly<LookAtConfig>) => {
     if (scrubCamera.isTraveling()) return
     params.look.yaw = clampMagnitude(wrapYaw(look.yaw), MaxLookYaw)
     params.look.pitch = clampMagnitude(look.pitch, MaxLookPitch)
-    if (activeMode === 'scrub') scrubCamera.placeAt(params.progress, params.look)
+    if (isScrubView(activeMode)) scrubCamera.placeAt(params.progress, params.look)
   }
 
   const turnScrubLook = (yawDelta: number, pitchDelta: number) => {
@@ -115,7 +120,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   }
 
   const handleWheel = (event: WheelEvent) => {
-    if (activeMode !== 'scrub') return
+    if (!isScrubView(activeMode)) return
     event.preventDefault()
     const wheelPixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * WheelLineHeight : event.deltaY
     setScrubProgress(params.progress + wheelPixels * ScrubProgressPerWheelPixel)
@@ -132,7 +137,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   }
 
   const previewNextMove = () => {
-    setMode('scrub')
+    if (!isScrubView(activeMode)) setMode('scrub')
     if (scrubCamera.isTraveling()) return
     scrubCamera.placeAt(params.progress, params.look)
     const nextStop = findNextStop(params.progress)
@@ -179,7 +184,7 @@ export const createDebugCamera = (access: GameDebugAccess, onParamsChange: () =>
   }
 
   canvas.addEventListener('wheel', handleWheel, { passive: false })
-  const disposeLookDrag = createScrubLookDrag(canvas, () => activeMode === 'scrub' && !scrubCamera.isTraveling(), turnScrubLook)
+  const disposeLookDrag = createScrubLookDrag(canvas, () => isScrubView(activeMode) && !scrubCamera.isTraveling(), turnScrubLook)
   frameId = requestAnimationFrame(runFrame)
 
   return { params, setMode, setScrubProgress, setScrubLook, previewNextMove, refresh, dispose }

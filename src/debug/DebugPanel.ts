@@ -14,13 +14,16 @@ import { addHallwayEndsFolder } from './DebugHallwayEndsFolder'
 import { addAmbientLightFolder, addHallwayLightsFolder } from './DebugLightsFolder'
 import { addMachineGunFolder } from './DebugMachineGunFolder'
 import { addLookBindings, addSectionsFolder, toLookAtJson } from './DebugSectionsFolder'
+import { addTargetsFolder } from './DebugTargetsFolder'
 import type { RailBlockout } from './RailBlockout'
 import type { RailHelper } from './RailHelper'
+import type { TargetGallery } from './TargetGallery'
 
 const ViewModeOptions: Readonly<Record<string, DebugViewMode>> = {
   Play: 'play',
   'Scrub (wheel: move, drag: turn)': 'scrub',
   Orbit: 'orbit',
+  'Targets (as Scrub, all Target types ahead)': 'targets',
 }
 const EasingOptions = Object.fromEntries(EasingNames.map((name) => [name, name]))
 const PointStep = 0.1
@@ -30,6 +33,7 @@ export interface DebugPanelParts {
   debugCamera: DebugCamera
   railHelper: RailHelper
   railBlockout: RailBlockout
+  targetGallery: TargetGallery
   /** Re-places the world and redraws the rail after an edit. */
   applyWorldEdits: () => void
 }
@@ -129,6 +133,7 @@ const addBlockoutFolder = (pane: Pane, { access, railBlockout, applyWorldEdits }
 export const createDebugPanel = (parts: DebugPanelParts): Pane => {
   const pane = new Pane({ title: `${parts.access.level.name} · debug` })
   addViewFolder(pane, parts)
+  addTargetsFolder(pane, parts.debugCamera, parts.targetGallery)
   addTravelFolder(pane, parts)
   addRailFolder(pane, parts)
   addSectionsFolder(pane, parts)

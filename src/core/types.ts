@@ -25,6 +25,8 @@ export interface GameState extends ScoreSnapshot {
   timeLeft: number
   /** Shots go to the screen centre: the mouse is pointer-locked (ADR 0008) or the player plays by touch (ADR 0009). */
   isAimCentered: boolean
+  /** A #debug camera (Scrub, Orbit, Targets) holds the Round: the UI hides its play prompt. Always false outside #debug. */
+  isDebugPaused: boolean
   /** Null with unlimited Shots. */
   magazine: MachineGunMagazineSnapshot | null
 }

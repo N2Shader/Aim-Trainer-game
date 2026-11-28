@@ -17,6 +17,7 @@ export const createTargetMaterial = (color: number, art: TargetArt | null): Targ
         normalMap: art.normalMap,
         aoMap: art.aoMap,
         roughnessMap: art.roughnessMap,
+        metalness: art.metalness,
       })
     : new MeshBasicMaterial({ color })
 

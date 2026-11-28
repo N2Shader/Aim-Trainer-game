@@ -845,3 +845,85 @@ Answers: loading status before 'ready' ("Loading…", presses ignored until ever
 ### Prompt 3
 
 > Can we remove the cursor at all. no target cursor in on play
+
+## Armored Target metal surface — 2026-11-28 22:10
+
+### Prompt 1
+
+> [Images: five 1568×1568 maps: a normal map, a dark streaky grey (roughness), an even dark grey (albedo), a near-white scratched one (ambient occlusion), a pure white one (metalness)]
+>
+> Can we set this textures as a background for the armored target, keeping the same hexagon shape. and Putting the diamon shape texture on top of it (similar to the other target)
+
+Answers: 1 normal, 2 roughness, 3 albedo, 4 ambient occlusion, 5 metalness; metalness 0.5 as one value (no map); keep it grey, no blue tint; no credit entry.
+
+### Prompt 2
+
+> ok this is barely visible I think we need a debug mode, where I can see all the targets, in my screen if not is going to be very difficult to built them.
+>  Help me here with this what is your recomendation
+
+Answers: a Targets view mode in #debug (one of each type in front of the camera, real Hallway lighting); controls: damage step and flashes only; leave the Armored metalness as is, the user tunes it.
+
+### Prompt 3
+
+> Looks like we got an error a regression. in all mode it says the overlay blocker of Click or tap when ready to begin... This should not happen on debug mode
+
+### Prompt 4
+
+> [Images: five 1568×1568 maps of grey stacked tiles: ambient occlusion, height, normal, roughness, albedo]
+>
+> Let's replace the textures for this ones
+
+Answers: they replace the Armored Target's set; 6 ambient occlusion, 7 height (dropped), 8 normal, 9 roughness, 10 albedo.
+
+### Prompt 5
+
+> Can we increase the texture size by 2
+>
+> ALso respond the questions what render settings are we using? a realistic preset?
+
+### Prompt 6
+
+> Let's set the agX tone mapping
+
+### Prompt 7
+
+> and increase the texture size again by 2
+
+### Prompt 8
+
+> Perfect, can we rotate the diamond texture 90deg, to make it look like a squared
+>
+> ALso can we increase the texture of the cardboard by 4
+
+Answers: 45° (a square; 90° would look unchanged), on the Armored Target only.
+
+### Prompt 9
+
+> I got a new error:
+>
+> Uncaught (in promise) ReferenceError: drawLayer is not defined
+>     at TargetArt.ts:127:23
+>     at Array.forEach (<anonymous>)
+>     at drawLayersWhenLoaded (TargetArt.ts:125:10)
+>
+> And the diamond texture is not visible on screen
+
+### Prompt 10
+
+> You know what, I Change the scale from the cardboard and nothing happened not visible change, are you sure you did the right change???
+
+Answers: the user sends new cardboard art; scale goes back to 1.
+
+### Prompt 11
+
+> [Images: five 1024×1024 wood-chip board maps: ambient occlusion, albedo, height, normal, roughness]
+
+## Section wall panel textures — 2026-11-28 22:10
+
+### Prompt 1
+
+> [Images: six 1568×1568 maps of a framed metal panel with vertical ribs: roughness, dark teal albedo, ambient occlusion, height, metalness (white scratches), normal]
+>
+> Can we add this textures to the walls where the targets come from.
+
+Answers: no credit entry.

@@ -1,4 +1,5 @@
 import {
+  AgXToneMapping,
   AmbientLight,
   GridHelper,
   MathUtils,
@@ -60,6 +61,10 @@ export const createEngine = (canvas: HTMLCanvasElement, cameraConfig: CameraConf
   // The clear colour, not `scene.background`: a colour background forces a clear on every
   // render call, even with autoClear off, so the gun pass would wipe the world.
   renderer.setClearColor(BackgroundColor)
+  // AgX rolls bright light off instead of clipping it. It applies to every material drawn to the
+  // screen, unlit ones too (a ShaderMaterial only if it includes <tonemapping_fragment>: the
+  // Hallway ends do, the Tracers don't). Render targets, like the bounce light's bake, stay linear.
+  renderer.toneMapping = AgXToneMapping
 
   const scene = new Scene()
 

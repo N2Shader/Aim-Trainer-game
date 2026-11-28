@@ -20,10 +20,10 @@ export type EasingName =
 export type TargetShape = 'square' | 'roundedSquare' | 'circle' | 'triangle' | 'diamond' | 'hexagon'
 
 /** Art a Target type can show on its colour. Each name maps to a file in `core/TargetArt.ts`. */
-export type TargetImage = 'diamondTarget'
+export type TargetImage = 'diamondTarget' | 'squareTarget'
 
-/** A set of PBR maps (albedo and roughness; normal and ambient occlusion optional). Each name maps to files in `core/TargetArt.ts`. */
-export type TargetSurface = 'cardboard'
+/** A set of PBR maps (albedo and roughness; normal and ambient occlusion optional) and a metalness. Each name maps to files in `core/TargetArt.ts`. */
+export type TargetSurface = 'cardboard' | 'metal'
 
 /** How a Target type acts. Behaviors are code; Target types are config built on them. */
 export type TargetBehavior = 'static' | 'moving' | 'noShoot'

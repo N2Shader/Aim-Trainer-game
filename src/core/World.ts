@@ -67,7 +67,10 @@ export const createWorld = (
     spawnPoints: getSpawnPointsForWalls(config.walls, spawnPointSpacing),
   }))
   sections.forEach(({ group }) => scene.add(group))
-  const walls = createWalls(sections.map(({ group, config }) => ({ parent: group, walls: config.walls })))
+  const walls = createWalls(
+    sections.map(({ group, config }) => ({ parent: group, walls: config.walls })),
+    loadingManager,
+  )
   const wallMeshes: Object3D[] = [...walls.meshes]
   const hallwayLights = createHallwayLights(scene, camera)
   const bounceLight = createBounceLight(scene, renderer)

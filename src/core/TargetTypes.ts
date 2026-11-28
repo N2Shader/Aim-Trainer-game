@@ -16,7 +16,7 @@ export interface TargetPoolEntry {
   maxShotsLanding: number
 }
 
-const createTargetSpec = (typeId: string, type: TargetTypeConfig, baseResistance: number): SectionTargetSpec => {
+export const createTargetSpec = (typeId: string, type: TargetTypeConfig, baseResistance: number): SectionTargetSpec => {
   if (type.behavior === 'noShoot') return { typeId, resistance: 0, points: 0, damageStepCount: 1, isNoShoot: true }
   const resistance = Math.max(1, Math.round(baseResistance * type.resistanceMultiplier))
   return {

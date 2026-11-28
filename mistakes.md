@@ -71,3 +71,8 @@
 
 ## 2026-11-24
 - Hallway ends: I wrote the new schema entry's `$ref` as `#/$defs/vec3` from habit, but this schema keeps its shared parts under `definitions`, so the editor would have failed to resolve it. Caught on a grep before handing over. Lesson: before adding a `$ref` to an existing schema, copy the form its other `$ref`s use.
+
+## 2026-11-28
+- Targets view: I built a #debug view for looking closely at the Targets and said "the Round pauses" without checking what the UI draws over a paused Round. The play prompt's dim layer covered the whole view (it had covered Scrub and Orbit all along). The user caught it. Lesson: when adding a view meant for inspecting the scene, check which Vue overlays show for the Round status it leaves the game in.
+- TargetArt: I moved `drawLayer` above its caller with two Edits, delete first and re-add second. The user's dev server reloaded on the file between them, when `drawLayer` didn't exist, and the page kept that version: "drawLayer is not defined", and no Target art drew. Lesson: with a dev server possibly running, never leave a file broken between Edits: when moving code, add the new copy first and delete the old one second (or do it in one Edit).
+- Cardboard scale: asked to make the cardboard texture 4× bigger, I added a surface `scale` without looking at the art. The cardboard maps are nearly flat (albedo ±2 levels of 255), so no scale changes anything on screen; the user changed it to 8, saw nothing and doubted the code. Lesson: before changing how a texture is shown, look at it and measure its variation (stddev, range), and say up front when the change can't be visible.

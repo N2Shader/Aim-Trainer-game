@@ -29,8 +29,12 @@ watch(isLandscapeRequired, (isRequired) => {
 })
 
 const isRunning = computed(() => gameState.value?.status === 'running')
-/** Loading shows the same prompt, with presses ignored until the Round's files are in. */
+/**
+ * Loading shows the same prompt, with presses ignored until the Round's files are in.
+ * A #debug camera holding the Round hides it: presses don't play there, and the dim layer would hide the view.
+ */
 const isPlayPromptShown = computed(() => {
+  if (gameState.value?.isDebugPaused) return false
   const status = gameState.value?.status
   return status === 'loading' || status === 'ready' || status === 'paused'
 })

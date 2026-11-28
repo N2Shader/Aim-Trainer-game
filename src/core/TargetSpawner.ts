@@ -3,7 +3,7 @@
 // Hits and the Clear. The rules (Resistance, Clearing, emergence order and
 // Spawn point choice) live in Section.ts.
 
-import type { Object3D } from 'three'
+import type { Color, Object3D } from 'three'
 import type { TargetTypeConfig } from '../levels/types'
 import { Easings } from './Easing'
 import type { SpawnPoint } from './SpawnPoints'
@@ -11,17 +11,21 @@ import { updateFlight } from './TargetFlight'
 import { showTargetFlashColor, showTargetRestColor } from './TargetMaterial'
 import type { Target, TargetPool } from './TargetPool'
 
-const FlashColor = 0xffffff
-const NoShootFlashColor = 0xff2d2d
-const HitFlashDuration = 0.04
-const ClearFlashDuration = 0.08
-const NoShootFlashDuration = 0.15
+export const FlashColor = 0xffffff
+export const NoShootFlashColor = 0xff2d2d
+export const HitFlashDuration = 0.04
+export const ClearFlashDuration = 0.08
+export const NoShootFlashDuration = 0.15
 const EmergeDuration = 0.25
 /**
  * Darkening at a damage step fraction of 1 (0 none, 1 black). A Target never reaches it: its last step
  * before the Clear is (steps − 1) / steps of it, so an Armored Target ends 60% darker.
  */
 const DamageDarkening = 0.9
+
+/** Sets `restColor` to `color` darkened for the damage step reached. */
+export const applyDamageStepColor = (restColor: Color, color: number, damageStepFraction: number) =>
+  restColor.setHex(color).multiplyScalar(1 - DamageDarkening * damageStepFraction)
 /** Gap between a wall's top edge and an emerged Target. */
 const WallClearance = 0.1
 
@@ -108,7 +112,7 @@ export const createTargetSpawner = (
   }
 
   const markHit = (target: Target, damageStepFraction: number) => {
-    target.restColor.setHex(target.color).multiplyScalar(1 - DamageDarkening * damageStepFraction)
+    applyDamageStepColor(target.restColor, target.color, damageStepFraction)
     startFlash(target, FlashColor, HitFlashDuration)
   }
 

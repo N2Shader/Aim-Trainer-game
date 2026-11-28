@@ -126,6 +126,7 @@ export const createGame = (
     status: playControl.getStatus(),
     timeLeft: timer.getTimeLeft(),
     isAimCentered: input.isAimCentered(),
+    isDebugPaused,
     magazine: machineGun.getMagazineSnapshot(),
     ...scoring.getSnapshot(),
   })
@@ -211,6 +212,7 @@ export const createGame = (
       isDebugPaused = isPaused
       playControl.setDebugPaused(isPaused)
       if (isPaused) machineGun.releaseTrigger()
+      emitState()
     },
   })
 

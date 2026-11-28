@@ -1,5 +1,6 @@
 import { Color, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, LoadingManager, Object3D } from 'three'
+import type { TargetTypeConfig } from '../levels/types'
 import type { CreateImpactMarkLayer, ImpactMarkLayer } from './ImpactMarks'
 import { createTargetArt } from './TargetArt'
 import type { TargetArt } from './TargetArt'
@@ -10,6 +11,10 @@ import type { TargetPoolEntry } from './TargetTypes'
 
 /** A type with art keeps its colour in the texture, so its material adds no tint of its own. */
 const ArtRestColor = 0xffffff
+
+/** The colour a Target's material rests at: the type's colour, or white for a type with art. */
+export const getTargetMaterialColor = (type: TargetTypeConfig, art: TargetArt | null) =>
+  art ? ArtRestColor : new Color(type.color).getHex()
 
 /** `up`: emerging or emerged, shootable. `leaving`: Cleared, or a No-shoot Target that took a Shot; flashing before release. */
 export type TargetState = 'idle' | 'up' | 'leaving'
@@ -100,7 +105,7 @@ export const createTargetPool = (
     const geometry = geometries[entryIndex]
     if (!geometry) return []
     const art = arts[entryIndex] ?? null
-    const look: TargetLook = { geometry, color: art ? ArtRestColor : new Color(type.color).getHex(), art }
+    const look: TargetLook = { geometry, color: getTargetMaterialColor(type, art), art }
     const createMarks = (parent: Object3D) => createMarkLayer(parent, maxShotsLanding)
     return Array.from({ length: capacity }, () => createTarget(typeId, look, createMarks))
   })

@@ -351,15 +351,17 @@
     },
     "surface": {
       "enum": [
-        "cardboard"
+        "cardboard",
+        "metal"
       ],
-      "description": "PBR maps (albedo and roughness; normal and ambient occlusion optional) filling the whole Target, over its colour and under its image. A type with art is lit, so it needs the scene's lights. Each name maps to files in core/TargetArt.ts."
+      "description": "PBR maps (albedo and roughness; normal and ambient occlusion optional) and a metalness, filling the whole Target, over its colour and under its image. A type with art is lit, so it needs the scene's lights. Each name maps to files in core/TargetArt.ts."
     },
     "image": {
       "enum": [
-        "diamondTarget"
+        "diamondTarget",
+        "squareTarget"
       ],
-      "description": "Art centred on top of the type's colour and surface, with a little padding. Each name maps to a file in core/TargetArt.ts."
+      "description": "Art centred on top of the type's colour and surface, with a little padding. Each name maps to a file (and a turn) in core/TargetArt.ts: squareTarget is diamondTarget's art turned 45°."
     },
     "resistanceMultiplier": {
       "type": "number",

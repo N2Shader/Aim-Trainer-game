@@ -1,9 +1,8 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three'
-import type { Object3D } from 'three'
+import { Mesh } from 'three'
+import type { BufferGeometry, LoadingManager, Object3D } from 'three'
 import type { WallConfig } from '../levels/types'
-import { WallDepth } from './SpawnPoints'
-
-const WallColor = 0x2a3542
+import { createWallArt } from './WallArt'
+import { createWallGeometry } from './WallGeometry'
 
 /** A Section's walls and the group they stand in. */
 export interface WallPlacement {
@@ -17,16 +16,17 @@ export interface Walls {
   dispose: () => void
 }
 
-/** Placeholder walls Targets emerge from: one shared unit box, scaled per wall, in its Section's frame. */
-export const createWalls = (placements: readonly WallPlacement[]): Walls => {
-  const geometry = new BoxGeometry(1, 1, 1)
-  const material = new MeshBasicMaterial({ color: WallColor })
+/** The walls Targets emerge from: one box per wall, in its Section's frame, sharing the panel art. */
+export const createWalls = (placements: readonly WallPlacement[], loadingManager: LoadingManager): Walls => {
+  const wallArt = createWallArt(loadingManager)
+  const geometries: BufferGeometry[] = []
 
   const meshes = placements.flatMap(({ parent, walls }) =>
     walls.map(({ x, distance, width, height }) => {
-      const mesh = new Mesh(geometry, material)
+      const geometry = createWallGeometry(width, height)
+      geometries.push(geometry)
+      const mesh = new Mesh(geometry, wallArt.material)
       mesh.position.set(x, height / 2, -distance)
-      mesh.scale.set(width, height, WallDepth)
       parent.add(mesh)
       return mesh
     }),
@@ -34,8 +34,8 @@ export const createWalls = (placements: readonly WallPlacement[]): Walls => {
 
   const dispose = () => {
     meshes.forEach((mesh) => mesh.removeFromParent())
-    geometry.dispose()
-    material.dispose()
+    geometries.forEach((geometry) => geometry.dispose())
+    wallArt.dispose()
   }
 
   return { meshes, dispose }
